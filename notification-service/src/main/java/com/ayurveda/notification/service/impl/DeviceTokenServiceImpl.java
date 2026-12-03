@@ -1,5 +1,6 @@
 package com.ayurveda.notification.service.impl;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import com.ayurveda.common.exception.ResourceNotFoundException;
@@ -33,6 +34,7 @@ public class DeviceTokenServiceImpl implements DeviceTokenService {
             device.setUserId(request.getUserId());
             device.setPlatform(request.getPlatform());
             device.setDeleted(false);
+            device.setUpdatedAt(LocalDateTime.now());
             deviceTokenRepository.save(device);
         } else {
             deviceTokenRepository.save(DeviceToken.builder()
