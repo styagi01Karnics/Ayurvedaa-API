@@ -108,6 +108,15 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
                 request.getPatient().getIdProofType(),
                 request.getPatient().getIdProofNumber());
 
+        DoctorSummaryResponse doctor =
+                fetchDoctor(request.getAssignedDoctorId());
+
+        ensureDoctorSlotAvailable(
+                request.getAssignedDoctorId(),
+                request.getRegistrationDate(),
+                request.getSlotTime(),
+                null);
+
         ApiResponse<PatientSummaryResponse> patientResponse =
                 patientServiceClient.createPatient(
                         CreatePatientClientRequest.from(request.getPatient()));
@@ -123,15 +132,6 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         }
 
         PatientSummaryResponse patient = patientResponse.getData();
-
-        DoctorSummaryResponse doctor =
-                fetchDoctor(request.getAssignedDoctorId());
-
-        ensureDoctorSlotAvailable(
-                request.getAssignedDoctorId(),
-                request.getRegistrationDate(),
-                request.getSlotTime(),
-                null);
 
         AppointmentBooking appointment =
                 appointmentBookingMapper.toEntity(request, patient.getId());

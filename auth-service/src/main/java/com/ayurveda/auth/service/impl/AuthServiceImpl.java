@@ -438,21 +438,23 @@ public class AuthServiceImpl implements AuthService {
         }
 
         AuthUser user = requireTenantUser(userId, principal.getTenantId());
+        log.info("Related user fetched.");
         if (user.getRole() == UserRole.SUPER_ADMIN) {
             throw new BadRequestException(AuthMessages.CANNOT_MODIFY_SUPER_ADMIN);
         }
 
         user.setDeleted(true);
         user.setStatus(UserStatus.INACTIVE);
-        authUserRepository.save(user);
-        passwordResetTokenRepository.invalidateActiveTokensForUser(user.getId());
+        AuthUser deletedUser = authUserRepository.saveAndFlush(user);
+        log.info("User deleted successfully.");
+        passwordResetTokenRepository.invalidateActiveTokensForUser(deletedUser.getId());
 
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.DELETED,
-                "User " + user.getEmail(),
+                "User " + deletedUser.getEmail(),
                 null,
-                user.getRole().name(),
+                deletedUser.getRole().name(),
                 principal.getUserId(),
                 principal.getEmail(),
                 principal.getRole());
