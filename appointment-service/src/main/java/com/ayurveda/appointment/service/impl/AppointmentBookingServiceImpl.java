@@ -3,6 +3,9 @@ package com.ayurveda.appointment.service.impl;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -18,9 +21,11 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.ayurveda.appointment.enums.FollowUpStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -74,6 +79,8 @@ import com.ayurveda.common.validation.IdProofValidator;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import static com.ayurveda.appointment.common.Constants.INDIA;
 
 @Slf4j
 @Service
@@ -827,6 +834,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
     @Transactional(readOnly = true)
     public ApiResponse<DashboardTodaysScheduleResponse> getDashboardTodaysSchedule(UUID doctorId) {
         LocalDate today = LocalDate.now();
+        ZonedDateTime indiaDateTime = ZonedDateTime.now(ZoneId.of(INDIA));
         log.info("Fetching dashboard today's schedule for date {}, doctorId={}", today, doctorId);
 
         if (doctorId != null) {
@@ -858,6 +866,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         DashboardTodaysScheduleResponse response = DashboardTodaysScheduleResponse.builder()
                 .date(today)
                 .currentDateTime(LocalDateTime.now())
+                .indianTimezoneOffset(indiaDateTime.getOffset())
                 .ongoingAppointment(ongoing != null ? toScheduleItem(ongoing) : null)
                 .nextAppointment(next != null ? toScheduleItem(next) : null)
                 .remainingToday(remainingToday)
@@ -1263,4 +1272,16 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         }
     }
 
+    @Scheduled(cron = "0 5 0 * * *")
+    public void schedulerToUpdateUnvisitedAppointmentAndFollowUps(){
+        int updatedBooking = appointmentBookingRepository.updateUnvisitedAppointments(BookingStatus.NOT_VISITED,
+                LocalDate.now(),
+                List.of(BookingStatus.SCHEDULED, BookingStatus.RESCHEDULED));
+        log.info("{} bookings marked not visited.", updatedBooking);
+
+        int updateFollowUps = followUpRepository.updateUnvisitedFollowUps(FollowUpStatus.MISSED,
+                LocalDateTime.now(),
+                List.of(FollowUpStatus.UPCOMING));
+        log.info("{} followUps marked missed.", updateFollowUps);
+    }
 }

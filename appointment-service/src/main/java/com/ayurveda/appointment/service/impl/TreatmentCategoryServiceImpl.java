@@ -90,7 +90,7 @@ public class TreatmentCategoryServiceImpl implements TreatmentCategoryService {
         log.info("Fetching all treatment categories");
 
         List<TreatmentCategoryResponse> response =
-                treatmentCategoryRepository.findAllByOrderByCreatedAtDesc()
+                treatmentCategoryRepository.findAllByDeletedFalseOrderByCreatedAtDesc()
                         .stream()
                         .map(treatmentCategoryMapper::toResponse)
                         .toList();
