@@ -21,9 +21,11 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.ayurveda.appointment.enums.FollowUpStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -1270,4 +1272,16 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         }
     }
 
+    @Scheduled(cron = "0 5 0 * * *")
+    public void schedulerToUpdateUnvisitedAppointmentAndFollowUps(){
+        int updatedBooking = appointmentBookingRepository.updateUnvisitedAppointments(BookingStatus.NOT_VISITED,
+                LocalDate.now(),
+                List.of(BookingStatus.SCHEDULED, BookingStatus.RESCHEDULED));
+        log.info("{} bookings marked not visited.", updatedBooking);
+
+        int updateFollowUps = followUpRepository.updateUnvisitedFollowUps(FollowUpStatus.MISSED,
+                LocalDateTime.now(),
+                List.of(FollowUpStatus.UPCOMING));
+        log.info("{} followUps marked missed.", updateFollowUps);
+    }
 }

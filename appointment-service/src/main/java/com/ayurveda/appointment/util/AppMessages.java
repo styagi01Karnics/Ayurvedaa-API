@@ -205,6 +205,9 @@ public final class AppMessages {
     public static final String PRESCRIPTION_THERAPY_IDS_REQUIRED =
             "At least one recommended therapy is required for each therapy suggestion.";
 
+    public static final String DUPLICATE_MEDICINE_FOUND =
+            "Duplicate medicine is not allowed : ";
+
     /* ==========================
        Treatment
        ========================== */

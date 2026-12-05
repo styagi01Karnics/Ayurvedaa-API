@@ -7,12 +7,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.ayurveda.appointment.entity.FollowUp;
 import com.ayurveda.appointment.enums.FollowUpStatus;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public interface FollowUpRepository extends JpaRepository<FollowUp, UUID> {
@@ -63,5 +65,15 @@ public interface FollowUpRepository extends JpaRepository<FollowUp, UUID> {
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to,
             @Param("cancelled") FollowUpStatus cancelled);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("""
+            Update FollowUp f
+            SET f.status = :newStatus
+            WHERE f.appointmentDate < :date
+            AND f.status in :statusToUpdate
+            """)
+    int updateUnvisitedFollowUps(@Param("newStatus") FollowUpStatus newStatus, @Param("date") LocalDateTime date, @Param("statusToUpdate") List<FollowUpStatus> statusToUpdate);
 
 }
