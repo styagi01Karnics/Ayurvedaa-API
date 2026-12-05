@@ -37,7 +37,7 @@ public final class AppMessages {
             "Booking status is not valid for the selected patient list tab.";
 
     public static final String DOCTOR_SLOT_ALREADY_BOOKED =
-            "Doctor already has an appointment for this date and slot time.";
+            "Doctor already has an appointment/follow-up for this date and slot time.";
 
     public static final String APPOINTMENT_STATS_FETCHED =
             "Appointment stats fetched successfully.";

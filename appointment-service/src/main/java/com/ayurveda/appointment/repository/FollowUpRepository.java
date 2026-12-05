@@ -76,4 +76,12 @@ public interface FollowUpRepository extends JpaRepository<FollowUp, UUID> {
             """)
     int updateUnvisitedFollowUps(@Param("newStatus") FollowUpStatus newStatus, @Param("date") LocalDateTime date, @Param("statusToUpdate") List<FollowUpStatus> statusToUpdate);
 
+    @Query("""
+            Select f from FollowUp f
+            WHERE f.assignedDoctorId = :doctorId
+            AND f.appointmentDate = :date
+            AND f.status IN :statuses
+            """)
+    List<FollowUp> findByDoctorIdAndDateTimeAndStatusIn(@Param("doctorId") UUID doctorId, @Param("date") LocalDateTime date, @Param("statuses") List<FollowUpStatus> statuses);
+
 }
