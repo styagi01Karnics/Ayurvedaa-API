@@ -49,10 +49,12 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public ApiResponse<NotificationResponse> createNotification(CreateNotificationRequest request) {
-        log.info("Creating {} notification for user {} / role {}",
-                request.getType(), request.getRecipientUserId(), request.getRecipientRole());
+        log.info("Creating {} notification for user {} / code {} / role {}",
+                request.getType(), request.getRecipientUserId(), request.getRecipientUserCode(),
+                request.getRecipientRole());
 
-        if (request.getRecipientUserId() == null && isBlank(request.getRecipientRole())) {
+        if (request.getRecipientUserId() == null && isBlank(request.getRecipientUserCode())
+                && isBlank(request.getRecipientRole())) {
             throw new BadRequestException(NotificationMessages.RECIPIENT_USER_OR_ROLE_REQUIRED);
         }
 
@@ -65,10 +67,10 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     @Transactional(readOnly = true)
     public ApiResponse<List<NotificationResponse>> getNotifications(
-            UUID userId, String roleId, Boolean unreadOnly, NotificationType type) {
+            UUID userId, String userCode, String roleId, Boolean unreadOnly, NotificationType type) {
 
-        log.info("Fetching notifications for userId={}, roleId={}, unreadOnly={}, type={}",
-                userId, roleId, unreadOnly, type);
+        log.info("Fetching notifications for userId={}, userCode={}, roleId={}, unreadOnly={}, type={}",
+                userId, userCode, roleId, unreadOnly, type);
 
         if (!hasHospitalSchema()) {
             return ApiResponse.success(NotificationMessages.NOTIFICATIONS_FETCHED_SUCCESSFULLY, List.of());
@@ -77,7 +79,7 @@ public class NotificationServiceImpl implements NotificationService {
         boolean onlyUnread = Boolean.TRUE.equals(unreadOnly);
         Set<UUID> readRoleNotifications = notificationReadRepository.findReadNotificationIdsByUserId(userId);
         List<NotificationResponse> notifications = notificationRepository
-                .findForRecipient(userId, roleId, type)
+                .findForRecipient(userId, userCode, roleId, type)
                 .stream()
                 .map(n -> toResponse(n, readRoleNotifications))
                 .filter(r -> !onlyUnread || !Boolean.TRUE.equals(r.getRead()))
@@ -136,15 +138,16 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public ApiResponse<Void> markAllAsRead(UUID userId, String roleId) {
-        log.info("Marking all notifications as read for user {} / role {}", userId, roleId);
+    public ApiResponse<Void> markAllAsRead(UUID userId, String userCode, String roleId) {
+        log.info("Marking all notifications as read for user {} / code {} / role {}", userId, userCode, roleId);
 
-        int updated = notificationRepository.markAllReadForUser(userId);
+        int updated = notificationRepository.markAllReadForUser(userId, userCode);
 
         if (!isBlank(roleId)) {
             Set<UUID> readIds = notificationReadRepository.findReadNotificationIdsByUserId(userId);
-            notificationRepository.findForRecipient(userId, roleId, null).stream()
-                    .filter(n -> n.getRecipientUserId() == null && !readIds.contains(n.getId()))
+            notificationRepository.findForRecipient(userId, userCode, roleId, null).stream()
+                    .filter(n -> n.getRecipientUserId() == null && n.getRecipientUserCode() == null
+                            && !readIds.contains(n.getId()))
                     .forEach(n -> {
                         notificationReadRepository.save(NotificationRead.builder()
                                 .notificationId(n.getId())
@@ -161,8 +164,8 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional(readOnly = true)
-    public ApiResponse<UnreadCountResponse> getUnreadCount(UUID userId, String roleId) {
-        log.info("Fetching unread notification count for userId: {}, roleId: {}", userId, roleId);
+    public ApiResponse<UnreadCountResponse> getUnreadCount(UUID userId, String userCode, String roleId) {
+        log.info("Fetching unread notification count for userId: {}, userCode: {}, roleId: {}", userId, userCode, roleId);
 
         if (!hasHospitalSchema()) {
             return ApiResponse.success(
@@ -171,7 +174,7 @@ public class NotificationServiceImpl implements NotificationService {
         }
 
         Set<UUID> readIds = notificationReadRepository.findReadNotificationIdsByUserId(userId);
-        long count = notificationRepository.findForRecipient(userId, roleId, null).stream()
+        long count = notificationRepository.findForRecipient(userId, userCode, roleId, null).stream()
                 .filter(n -> !isRead(n, readIds))
                 .count();
 
@@ -203,7 +206,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     /** Role-wide notifications track read state per user; targeted ones use the row flag. */
     private boolean isRead(Notification notification, Set<UUID> readRoleNotificationIds) {
-        if (notification.getRecipientUserId() == null) {
+        if (notification.getRecipientUserId() == null && notification.getRecipientUserCode() == null) {
             return readRoleNotificationIds.contains(notification.getId());
         }
         return Boolean.TRUE.equals(notification.getRead());

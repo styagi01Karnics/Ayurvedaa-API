@@ -12,6 +12,7 @@ import com.ayurveda.auth.entity.UiPage;
 import com.ayurveda.auth.repository.TenantRolePageRepository;
 import com.ayurveda.auth.repository.TenantRoleRepository;
 import com.ayurveda.auth.repository.UiPageRepository;
+import com.ayurveda.common.tenant.RoleCodes;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,51 +22,58 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class TenantBootstrapService {
 
-    public static final String HOSPITAL_ADMIN_ROLE_CODE = "HOSPITAL_ADMIN";
-    public static final String DOCTOR_ROLE_CODE = "DOCTOR";
-    public static final String RECEPTIONIST_ROLE_CODE = "RECEPTIONIST";
+    public static final String LEGACY_HOSPITAL_ADMIN_ROLE_CODE = "HOSPITAL_ADMIN";
 
     private final TenantRoleRepository tenantRoleRepository;
     private final TenantRolePageRepository tenantRolePageRepository;
     private final UiPageRepository uiPageRepository;
 
     @Transactional
-    public TenantRole ensureHospitalAdminRole(Tenant hospital) {
+    public TenantRole ensureAdminRole(Tenant hospital) {
         seedDefaultRoleTemplates(hospital);
         return tenantRoleRepository
-                .findByTenantIdAndRoleCodeIgnoreCaseAndDeletedFalse(
-                        hospital.getId(), HOSPITAL_ADMIN_ROLE_CODE)
+                .findByTenantIdAndRoleCodeIgnoreCaseAndDeletedFalse(hospital.getId(), RoleCodes.ADMIN)
                 .orElseThrow();
     }
 
-    /** Seeds HOSPITAL_ADMIN (all pages), DOCTOR and RECEPTIONIST templates when missing. */
+    /** Seeds the two predefined tenant roles, ADMIN (all pages) and DOCTOR, when missing. */
     @Transactional
     public void seedDefaultRoleTemplates(Tenant hospital) {
+        renameLegacyAdminRole(hospital);
+
         List<UiPage> allPages = uiPageRepository.findAllByDeletedFalseOrderBySortOrderAsc();
 
         ensureRole(
                 hospital,
-                HOSPITAL_ADMIN_ROLE_CODE,
-                "Hospital Admin",
+                RoleCodes.ADMIN,
+                "Admin",
                 "Full access to all hospital UI pages",
                 true,
                 allPages.stream().map(UiPage::getPageCode).toList());
 
         ensureRole(
                 hospital,
-                DOCTOR_ROLE_CODE,
+                RoleCodes.DOCTOR,
                 "Doctor",
                 "Clinical modules for doctors",
                 true,
                 List.of("DASHBOARD", "PATIENTS", "DOCTORS", "APPOINTMENTS", "TREATMENTS"));
+    }
 
-        ensureRole(
-                hospital,
-                RECEPTIONIST_ROLE_CODE,
-                "Receptionist",
-                "Front-desk patient and appointment access",
-                true,
-                List.of("DASHBOARD", "PATIENTS", "APPOINTMENTS", "BILLING"));
+    /** Older tenants seeded the admin role as HOSPITAL_ADMIN; keep the same row and rename its code to ADMIN. */
+    private void renameLegacyAdminRole(Tenant hospital) {
+        if (tenantRoleRepository.existsByTenantIdAndRoleCodeIgnoreCaseAndDeletedFalse(
+                hospital.getId(), RoleCodes.ADMIN)) {
+            return;
+        }
+        tenantRoleRepository
+                .findByTenantIdAndRoleCodeIgnoreCaseAndDeletedFalse(hospital.getId(), LEGACY_HOSPITAL_ADMIN_ROLE_CODE)
+                .ifPresent(role -> {
+                    role.setRoleCode(RoleCodes.ADMIN);
+                    tenantRoleRepository.save(role);
+                    log.info("Renamed legacy role {} to {} for hospital {}",
+                            LEGACY_HOSPITAL_ADMIN_ROLE_CODE, RoleCodes.ADMIN, hospital.getTenantCode());
+                });
     }
 
     private void ensureRole(

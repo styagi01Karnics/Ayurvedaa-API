@@ -30,7 +30,9 @@ import com.ayurveda.auth.entity.TenantMailSettings;
 import com.ayurveda.auth.entity.TenantRole;
 import com.ayurveda.auth.enums.HospitalMailProvider;
 import com.ayurveda.auth.enums.TenantStatus;
-import com.ayurveda.auth.enums.UserRole;
+import com.ayurveda.auth.repository.TenantRolePageRepository;
+import com.ayurveda.auth.repository.UiPageRepository;
+import com.ayurveda.common.tenant.RoleCodes;
 import com.ayurveda.auth.enums.UserStatus;
 import com.ayurveda.auth.mapper.AuthMapper;
 import com.ayurveda.auth.repository.AuthUserRepository;
@@ -79,7 +81,7 @@ public class PlatformServiceImpl implements PlatformService {
 
     @Override
     public ApiResponse<UserResponse> bootstrapSuperAdmin(BootstrapSuperAdminRequest request) {
-        if (authUserRepository.existsByRoleAndDeletedFalse(UserRole.SUPER_ADMIN)) {
+        if (authUserRepository.existsByPlatformAdminTrueAndDeletedFalse()) {
             throw new BadRequestException(AuthMessages.SUPER_ADMIN_ALREADY_EXISTS);
         }
 
@@ -97,7 +99,7 @@ public class PlatformServiceImpl implements PlatformService {
                 .email(email)
                 .fullName(request.getFullName().trim())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .role(UserRole.SUPER_ADMIN)
+                .platformAdmin(true)
                 .status(UserStatus.ACTIVE)
                 .build();
 
@@ -155,7 +157,7 @@ public class PlatformServiceImpl implements PlatformService {
         try {
             String provisionMessage = schemaProvisioningService.provisionSchema(schemaName);
             TenantRole hospitalAdminRole = withTenantSchema(saved,
-                    () -> tenantBootstrapService.ensureHospitalAdminRole(saved));
+                    () -> tenantBootstrapService.ensureAdminRole(saved));
             saved.setStatus(TenantStatus.ACTIVE);
             saved.setProvisionMessage(provisionMessage);
             tenantRepository.save(saved);
@@ -173,7 +175,6 @@ public class PlatformServiceImpl implements PlatformService {
                     .fullName(request.getFullName().trim())
                     .mobileNumber(trimToNull(request.getMobileNumber()))
                     .passwordHash(passwordEncoder.encode(request.getPassword()))
-                    .role(UserRole.ADMIN)
                     .tenantRole(hospitalAdminRole)
                     .status(UserStatus.ACTIVE)
                     .build();
@@ -331,7 +332,7 @@ public class PlatformServiceImpl implements PlatformService {
         }
 
         TenantRole hospitalAdminRole = withTenantSchema(hospital,
-                () -> tenantBootstrapService.ensureHospitalAdminRole(hospital));
+                () -> tenantBootstrapService.ensureAdminRole(hospital));
 
         String adminUserCode = adminUserCode(hospital.getTenantCode());
         if (authUserRepository.existsByTenantIdAndUserCodeIgnoreCase(hospital.getId(), adminUserCode)) {
@@ -344,7 +345,6 @@ public class PlatformServiceImpl implements PlatformService {
                 .userCode(adminUserCode)
                 .fullName(request.getFullName().trim())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .role(UserRole.ADMIN)
                 .tenantRole(hospitalAdminRole)
                 .status(UserStatus.ACTIVE)
                 .build();
@@ -364,7 +364,8 @@ public class PlatformServiceImpl implements PlatformService {
         Tenant hospital = requireHospital(hospitalId);
 
         List<UserResponse> admins = authUserRepository
-                .findByTenantIdAndRoleAndDeletedFalseOrderByCreatedAtDesc(hospital.getId(), UserRole.ADMIN)
+                .findByTenantIdAndTenantRoleRoleCodeIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(
+                        hospital.getId(), RoleCodes.ADMIN)
                 .stream()
                 .map(user -> authMapper.toUserResponse(user, pageAccessService.resolvePageCodes(user)))
                 .toList();
@@ -434,7 +435,7 @@ public class PlatformServiceImpl implements PlatformService {
 
         try {
             String provisionMessage = schemaProvisioningService.provisionSchema(hospital.getSchemaName());
-            withTenantSchema(hospital, () -> tenantBootstrapService.ensureHospitalAdminRole(hospital));
+            withTenantSchema(hospital, () -> tenantBootstrapService.ensureAdminRole(hospital));
             hospital.setStatus(TenantStatus.ACTIVE);
             hospital.setProvisionMessage(provisionMessage);
             tenantRepository.save(hospital);
@@ -571,7 +572,7 @@ public class PlatformServiceImpl implements PlatformService {
 
     private void requireSuperAdmin() {
         AuthPrincipal principal = currentPrincipal();
-        if (!UserRole.SUPER_ADMIN.name().equals(principal.getRole())) {
+        if (!RoleCodes.PLATFORM_SUPER_ADMIN.equals(principal.getRole())) {
             throw new ForbiddenException(AuthMessages.ONLY_SUPER_ADMIN_ALLOWED);
         }
     }

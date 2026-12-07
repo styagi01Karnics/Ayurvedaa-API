@@ -44,7 +44,7 @@ import com.ayurveda.auth.entity.Tenant;
 import com.ayurveda.auth.entity.TenantRole;
 import com.ayurveda.auth.enums.Profession;
 import com.ayurveda.auth.enums.TenantStatus;
-import com.ayurveda.auth.enums.UserRole;
+import com.ayurveda.common.tenant.RoleCodes;
 import com.ayurveda.auth.enums.UserStatus;
 import com.ayurveda.auth.mapper.AuthMapper;
 import com.ayurveda.auth.repository.AuthUserRepository;
@@ -109,7 +109,7 @@ public class AuthServiceImpl implements AuthService {
             user = resolveUserForTenant(tenant.getId(), loginId)
                     .orElseThrow(() -> new UnauthorizedException(AuthMessages.USER_NOT_FOUND_FOR_TENANT));
 
-            if (user.getRole() == UserRole.SUPER_ADMIN) {
+            if (user.isPlatformAdmin()) {
                 throw new BadRequestException(AuthMessages.TENANT_NOT_ALLOWED_FOR_SUPER_ADMIN_LOGIN);
             }
         } else {
@@ -163,7 +163,7 @@ public class AuthServiceImpl implements AuthService {
         if (hasTenant) {
             Tenant tenant = resolveHospitalTenant(request.getTenantCode());
             userOpt = resolveUserForTenant(tenant.getId(), loginId)
-                    .filter(u -> u.getRole() != UserRole.SUPER_ADMIN);
+                    .filter(u -> !u.isPlatformAdmin());
         } else {
             Optional<AuthUser> superAdmin = resolveSuperAdminByEmail(loginId);
             if (superAdmin.isPresent()) {
@@ -171,7 +171,7 @@ public class AuthServiceImpl implements AuthService {
             } else {
                 List<AuthUser> tenantUsers = authUserRepository
                         .findAllByEmailIgnoreCaseAndDeletedFalse(loginId.toLowerCase()).stream()
-                        .filter(u -> u.getRole() != UserRole.SUPER_ADMIN)
+                        .filter(u -> !u.isPlatformAdmin())
                         .filter(u -> u.getTenant() != null && !Boolean.TRUE.equals(u.getTenant().getPlatform()))
                         .filter(u -> !Boolean.TRUE.equals(u.getTenant().getDeleted())
                                 && u.getTenant().getStatus() == TenantStatus.ACTIVE)
@@ -289,10 +289,9 @@ public class AuthServiceImpl implements AuthService {
                 .findByIdAndTenantIdAndDeletedFalse(request.getTenantRoleId(), tenant.getId())
                 .orElseThrow(() -> new ResourceNotFoundException(AuthMessages.TENANT_ROLE_NOT_FOUND));
 
-        UserRole role = userRoleFromTenantRole(tenantRole);
-
+        boolean isDoctorRole = RoleCodes.DOCTOR.equalsIgnoreCase(tenantRole.getRoleCode());
         boolean hasPassword = StringUtils.hasText(request.getPassword());
-        if (!hasPassword && role != UserRole.DOCTOR) {
+        if (!hasPassword && !isDoctorRole) {
             throw new BadRequestException(AuthMessages.PASSWORD_REQUIRED_FOR_USER);
         }
 
@@ -304,7 +303,6 @@ public class AuthServiceImpl implements AuthService {
                 .userCode(userCode)
                 .profession(request.getProfession())
                 .passwordHash(hasPassword ? passwordEncoder.encode(request.getPassword()) : null)
-                .role(role)
                 .tenantRole(tenantRole)
                 .status(UserStatus.ACTIVE)
                 .build();
@@ -315,14 +313,14 @@ public class AuthServiceImpl implements AuthService {
         }
         List<String> pageCodes = pageAccessService.resolvePageCodes(saved);
 
-        log.info("Registered user {} with role {} for tenant {}", email, role, tenant.getTenantCode());
+        log.info("Registered user {} with role {} for tenant {}", email, saved.getRoleCode(), tenant.getTenantCode());
 
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.CREATED,
-                "User " + email,
+                userTarget(saved),
                 null,
-                role.name(),
+                saved.getRoleCode(),
                 principal.getUserId(),
                 principal.getEmail(),
                 principal.getRole());
@@ -338,7 +336,7 @@ public class AuthServiceImpl implements AuthService {
         requireTenantAdmin(principal);
 
         AuthUser user = requireTenantUser(userId, principal.getTenantId());
-        if (user.getRole() == UserRole.SUPER_ADMIN) {
+        if (user.isPlatformAdmin()) {
             throw new BadRequestException(AuthMessages.CANNOT_MODIFY_SUPER_ADMIN);
         }
 
@@ -365,17 +363,8 @@ public class AuthServiceImpl implements AuthService {
             user.setEmail(email);
         }
 
-        if (request.getRole() != null) {
-            if (request.getRole() == UserRole.SUPER_ADMIN) {
-                throw new BadRequestException(AuthMessages.CANNOT_CREATE_SUPER_ADMIN_VIA_TENANT_REGISTRATION);
-            }
-            user.setRole(request.getRole());
-        }
-
-        if (request.getTenantRoleId() != null || request.getRole() != null) {
-            UserRole effectiveRole = user.getRole();
-            TenantRole tenantRole = resolveTenantRoleForUser(
-                    principal.getTenantId(), effectiveRole, request.getTenantRoleId());
+        if (request.getTenantRoleId() != null) {
+            TenantRole tenantRole = resolveTenantRoleForUser(principal.getTenantId(), request.getTenantRoleId());
             user.setTenantRole(tenantRole);
         }
 
@@ -389,9 +378,9 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.UPDATED,
-                "User " + saved.getEmail(),
+                userTarget(saved),
                 null,
-                saved.getRole().name(),
+                saved.getRoleCode(),
                 principal.getUserId(),
                 principal.getEmail(),
                 principal.getRole());
@@ -406,7 +395,7 @@ public class AuthServiceImpl implements AuthService {
         requireTenantAdmin(principal);
 
         AuthUser user = requireTenantUser(userId, principal.getTenantId());
-        if (user.getRole() == UserRole.SUPER_ADMIN) {
+        if (user.isPlatformAdmin()) {
             throw new BadRequestException(AuthMessages.CANNOT_MODIFY_SUPER_ADMIN);
         }
 
@@ -416,7 +405,7 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.UPDATED,
-                "User status " + saved.getEmail(),
+                userTarget(saved),
                 null,
                 request.getStatus().name(),
                 principal.getUserId(),
@@ -438,7 +427,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         AuthUser user = requireTenantUser(userId, principal.getTenantId());
-        if (user.getRole() == UserRole.SUPER_ADMIN) {
+        if (user.isPlatformAdmin()) {
             throw new BadRequestException(AuthMessages.CANNOT_MODIFY_SUPER_ADMIN);
         }
 
@@ -450,9 +439,9 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.DELETED,
-                "User " + user.getEmail(),
+                userTarget(user),
                 null,
-                user.getRole().name(),
+                user.getRoleCode(),
                 principal.getUserId(),
                 principal.getEmail(),
                 principal.getRole());
@@ -666,8 +655,7 @@ public class AuthServiceImpl implements AuthService {
 
     private Optional<AuthUser> resolveSuperAdminByEmail(String emailOrLogin) {
         String loginId = emailOrLogin.toLowerCase();
-        return authUserRepository.findByRoleAndEmailIgnoreCaseAndDeletedFalse(
-                UserRole.SUPER_ADMIN, loginId);
+        return authUserRepository.findByPlatformAdminTrueAndEmailIgnoreCaseAndDeletedFalse(loginId);
     }
 
     private Optional<AuthUser> resolveUserForTenant(UUID tenantId, String emailOrUserCode) {
@@ -686,9 +674,7 @@ public class AuthServiceImpl implements AuthService {
      */
     private AuthUser resolveTenantUserByEmailAndPassword(String loginId, String password) {
         List<AuthUser> candidates = authUserRepository.findAllByEmailIgnoreCaseAndDeletedFalse(loginId).stream()
-                .filter(u -> u.getRole() != UserRole.SUPER_ADMIN)
-                .filter(u -> u.getTenant() != null && !Boolean.TRUE.equals(u.getTenant().getPlatform()))
-                .filter(u -> passwordMatches(password, u.getPasswordHash()))
+                .filter(u -> !u.isPlatformAdmin())
                 .toList();
 
         if (candidates.isEmpty()) {
@@ -726,47 +712,11 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException(AuthMessages.TENANT_ROLE_NOT_FOUND));
     }
 
-    /**
-     * Maps the tenant role code to the base system role. Custom tenant roles without a matching
-     * system role fall back to RECEPTIONIST; their access is governed by the tenant role's pages.
-     * SUPER_ADMIN is never assignable.
-     */
-    private UserRole userRoleFromTenantRole(TenantRole tenantRole) {
-        String code = tenantRole.getRoleCode();
-        if (TenantBootstrapService.HOSPITAL_ADMIN_ROLE_CODE.equalsIgnoreCase(code)) {
-            return UserRole.ADMIN;
-        }
-        return Arrays.stream(UserRole.values())
-                .filter(r -> r != UserRole.SUPER_ADMIN && r.name().equalsIgnoreCase(code))
-                .findFirst()
-                .orElse(UserRole.RECEPTIONIST);
-    }
-
-    private TenantRole resolveTenantRoleForUser(UUID tenantId, UserRole role, UUID tenantRoleId) {
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException(AuthMessages.TENANT_NOT_FOUND));
-
-        if (role == UserRole.ADMIN) {
-            if (tenantRoleId != null) {
-                return tenantRoleRepository
-                        .findByIdAndTenantIdAndDeletedFalse(tenantRoleId, tenantId)
-                        .orElseThrow(() -> new ResourceNotFoundException(AuthMessages.TENANT_ROLE_NOT_FOUND));
-            }
-            return tenantRoleRepository
-                    .findByTenantIdAndRoleCodeIgnoreCaseAndDeletedFalse(
-                            tenantId, TenantBootstrapService.HOSPITAL_ADMIN_ROLE_CODE)
-                    .orElseGet(() -> tenantBootstrapService.ensureHospitalAdminRole(tenant));
-        }
-
-        if (tenantRoleId == null) {
-            throw new BadRequestException(AuthMessages.TENANT_ROLE_REQUIRED_FOR_NON_ADMIN);
-        }
+    private TenantRole resolveTenantRoleForUser(UUID tenantId, UUID tenantRoleId) {
         return tenantRoleRepository
                 .findByIdAndTenantIdAndDeletedFalse(tenantRoleId, tenantId)
                 .orElseThrow(() -> new ResourceNotFoundException(AuthMessages.TENANT_ROLE_NOT_FOUND));
-    }
-
-    private Tenant resolveHospitalTenant(String tenantCode) {
+    }    private Tenant resolveHospitalTenant(String tenantCode) {
         if (tenantCode == null || tenantCode.isBlank()) {
             throw new BadRequestException(AuthMessages.TENANT_REQUIRED_FOR_HOSPITAL_LOGIN);
         }
@@ -795,6 +745,10 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    private static String userTarget(AuthUser user) {
+        return "User " + user.getUserCode() + " (" + user.getEmail() + ")";
+    }
+
     private AuthPrincipal currentPrincipal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthPrincipal principal)) {
@@ -808,8 +762,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void requireTenantAdmin(AuthPrincipal principal) {
-        if (!UserRole.ADMIN.name().equals(principal.getRole())
-                && !UserRole.SUPER_ADMIN.name().equals(principal.getRole())) {
+        if (!RoleCodes.ADMIN.equals(principal.getRole())
+                && !RoleCodes.PLATFORM_SUPER_ADMIN.equals(principal.getRole())) {
             throw new ForbiddenException(AuthMessages.ONLY_ADMIN_ALLOWED);
         }
     }
