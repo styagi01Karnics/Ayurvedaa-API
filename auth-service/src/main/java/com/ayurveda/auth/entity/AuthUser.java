@@ -1,9 +1,9 @@
 package com.ayurveda.auth.entity;
 
 import com.ayurveda.auth.enums.Profession;
-import com.ayurveda.auth.enums.UserRole;
 import com.ayurveda.auth.enums.UserStatus;
 import com.ayurveda.common.AuditedEntity;
+import com.ayurveda.common.tenant.RoleCodes;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -60,15 +60,12 @@ public class AuthUser extends AuditedEntity {
     @Column(length = 255)
     private String passwordHash;
 
-    /** System authority used by Spring Security (SUPER_ADMIN, ADMIN, DOCTOR, …). */
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
-    private UserRole role;
+    /** Platform head (SUPER_ADMIN). Not a tenant role; has no tenantRole. */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean platformAdmin = false;
 
-    /**
-     * Hospital custom role for UI page access.
-     * Null for SUPER_ADMIN; ADMIN may also use a seeded hospital-admin role.
-     */
+    /** Tenant role (ADMIN, DOCTOR, or a custom role). Null for the platform head. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tenant_role_id")
     private TenantRole tenantRole;
@@ -76,5 +73,21 @@ public class AuthUser extends AuditedEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status;
+
+    /** Role code used in the JWT and access checks: SUPER_ADMIN for the platform head, else the tenant role code. */
+    public String getRoleCode() {
+        if (platformAdmin) {
+            return RoleCodes.PLATFORM_SUPER_ADMIN;
+        }
+        return tenantRole != null ? tenantRole.getRoleCode() : null;
+    }
+
+    /** Display name of the role (e.g. "QA Login Role"). */
+    public String getRoleName() {
+        if (platformAdmin) {
+            return "Super Admin";
+        }
+        return tenantRole != null ? tenantRole.getRoleName() : null;
+    }
 
 }

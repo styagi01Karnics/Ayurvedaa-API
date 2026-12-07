@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import com.ayurveda.auth.constant.AuthValidation;
 import com.ayurveda.auth.enums.Profession;
-import com.ayurveda.auth.enums.UserRole;
 import com.ayurveda.auth.enums.UserStatus;
 
 import jakarta.validation.constraints.Pattern;
@@ -34,8 +33,6 @@ public class UpdateUserRequest {
     private String userCode;
 
     private Profession profession;
-
-    private UserRole role;
 
     private UUID tenantRoleId;
 

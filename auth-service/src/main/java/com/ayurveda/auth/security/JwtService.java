@@ -39,7 +39,7 @@ public class JwtService {
                 .claim("username", user.getEmail())
                 .claim("email", user.getEmail())
                 .claim("userCode", user.getUserCode())
-                .claim("role", user.getRole().name())
+                .claim("role", user.getRoleCode())
                 .claim("pageCodes", pages)
                 .issuedAt(now)
                 .expiration(expiry)

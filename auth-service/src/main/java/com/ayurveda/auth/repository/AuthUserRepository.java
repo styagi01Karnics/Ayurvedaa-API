@@ -9,7 +9,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.ayurveda.auth.entity.AuthUser;
-import com.ayurveda.auth.enums.UserRole;
 
 public interface AuthUserRepository extends JpaRepository<AuthUser, UUID> {
 
@@ -21,7 +20,7 @@ public interface AuthUserRepository extends JpaRepository<AuthUser, UUID> {
 
     List<AuthUser> findAllByEmailIgnoreCaseAndDeletedFalse(String email);
 
-    Optional<AuthUser> findByRoleAndEmailIgnoreCaseAndDeletedFalse(UserRole role, String email);
+    Optional<AuthUser> findByPlatformAdminTrueAndEmailIgnoreCaseAndDeletedFalse(String email);
 
     boolean existsByTenantIdAndEmailIgnoreCaseAndDeletedFalse(UUID tenantId, String email);
 
@@ -32,7 +31,7 @@ public interface AuthUserRepository extends JpaRepository<AuthUser, UUID> {
 
     boolean existsByEmailIgnoreCaseAndDeletedFalse(String email);
 
-    boolean existsByRoleAndDeletedFalse(UserRole role);
+    boolean existsByPlatformAdminTrueAndDeletedFalse();
 
     List<AuthUser> findByTenantIdAndDeletedFalse(UUID tenantId);
 
@@ -40,7 +39,7 @@ public interface AuthUserRepository extends JpaRepository<AuthUser, UUID> {
 
     Page<AuthUser> findByTenantIdAndDeletedFalse(UUID tenantId, Pageable pageable);
 
-    List<AuthUser> findByTenantIdAndRoleAndDeletedFalseOrderByCreatedAtDesc(UUID tenantId, UserRole role);
+    List<AuthUser> findByTenantIdAndTenantRoleRoleCodeIgnoreCaseAndDeletedFalseOrderByCreatedAtDesc(UUID tenantId, String roleCode);
 
     Optional<AuthUser> findByIdAndTenantIdAndDeletedFalse(UUID id, UUID tenantId);
 
