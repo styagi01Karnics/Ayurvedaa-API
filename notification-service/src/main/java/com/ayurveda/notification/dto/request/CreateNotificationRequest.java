@@ -22,6 +22,9 @@ public class CreateNotificationRequest {
 
     private UUID recipientUserId;
 
+    @Size(max = 50)
+    private String recipientUserCode;
+
     @Size(max = 150)
     private String recipientUserName;
 

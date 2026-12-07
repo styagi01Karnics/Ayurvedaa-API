@@ -318,7 +318,7 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.CREATED,
-                "User " + email,
+                userTarget(saved),
                 null,
                 saved.getRoleCode(),
                 principal.getUserId(),
@@ -378,7 +378,7 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.UPDATED,
-                "User " + saved.getEmail(),
+                userTarget(saved),
                 null,
                 saved.getRoleCode(),
                 principal.getUserId(),
@@ -405,7 +405,7 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.UPDATED,
-                "User status " + saved.getEmail(),
+                userTarget(saved),
                 null,
                 request.getStatus().name(),
                 principal.getUserId(),
@@ -439,7 +439,7 @@ public class AuthServiceImpl implements AuthService {
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.DELETED,
-                "User " + user.getEmail(),
+                userTarget(user),
                 null,
                 user.getRoleCode(),
                 principal.getUserId(),
@@ -746,6 +746,10 @@ public class AuthServiceImpl implements AuthService {
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 not available", ex);
         }
+    }
+
+    private static String userTarget(AuthUser user) {
+        return "User " + user.getUserCode() + " (" + user.getEmail() + ")";
     }
 
     private AuthPrincipal currentPrincipal() {

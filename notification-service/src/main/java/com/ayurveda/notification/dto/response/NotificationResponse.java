@@ -21,6 +21,7 @@ public class NotificationResponse {
 
     private UUID id;
     private UUID recipientUserId;
+    private String recipientUserCode;
     private String recipientUserName;
     private String recipientRole;
     private String title;
