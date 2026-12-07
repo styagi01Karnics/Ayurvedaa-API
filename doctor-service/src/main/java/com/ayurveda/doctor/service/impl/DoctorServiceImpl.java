@@ -40,6 +40,7 @@ public class DoctorServiceImpl implements DoctorService {
 
     private static final String DOCTOR_USER_CODE_ALREADY_EXISTS = "Doctor user code already exists: ";
     private static final String DOCTOR_USER_CODE_ALREADY_ASSIGNED = "Doctor already has user code: ";
+    private static final String DOCTOR_EMAIL_ALREADY_EXISTS = "Doctor email already exists: ";
     private static final String DOCTOR_USER_CODE_ASSIGNED = "Doctor user code assigned successfully.";
 
     private final DoctorRepository doctorRepository;
@@ -56,13 +57,18 @@ public class DoctorServiceImpl implements DoctorService {
             throw new DuplicateResourceException(DOCTOR_USER_CODE_ALREADY_EXISTS + userCode);
         }
 
+        String email = request.getEmail().trim().toLowerCase();
+        if (doctorRepository.existsByEmailAndDeletedFalse(email)) {
+            throw new DuplicateResourceException(DOCTOR_EMAIL_ALREADY_EXISTS + email);
+        }
+
         DoctorStatus status = request.getStatus() != null ? request.getStatus() : DoctorStatus.ACTIVE;
 
         Doctor doctor = Doctor.builder()
                 .doctorName(request.getName().trim())
                 .doctorCode(doctorCodeGenerator.generate())
                 .mobileNumber(request.getMobileNumber().trim())
-                .email(request.getEmail().trim().toLowerCase())
+                .email(email)
                 .specialization(request.getSpecialization().trim())
                 .qualification(StringUtils.hasText(request.getQualification()) ? request.getQualification().trim() : null)
                 .status(status)

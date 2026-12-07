@@ -822,7 +822,7 @@ Requires **Bearer** and `ADMIN` / `SUPER_ADMIN` or authority `PAGE_SETTINGS`.
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `email`        | Gmail login identity                                                                                                                   |
 | `mobileNumber` | Required, 10 digits starting with 6-9                                                                                                  |
-| `tenantRoleId` | Required. The system role is derived from its role code (`HOSPITAL_ADMIN` maps to `ADMIN`; other codes must match a role name such as `DOCTOR`) |
+| `tenantRoleId` | Required. The system role is the tenant role code (`ADMIN`, `DOCTOR`, or a custom code) |
 
 
 **Response:** `ApiResponse<UserResponse>` — `"User registered successfully."`
@@ -981,7 +981,7 @@ List toggleable modules for Role Management.
 
 #### DELETE `/api/v1/roles/{roleId}`
 
-System roles (e.g. `HOSPITAL_ADMIN`, `DOCTOR`, `RECEPTIONIST`) cannot be deleted.
+System roles (e.g. `ADMIN`, `DOCTOR`) cannot be deleted. `ADMIN` and `DOCTOR` are the only predefined tenant roles; `SUPER_ADMIN` is the platform head and not a tenant role. Custom role codes cannot reuse `SUPER_ADMIN`, `ADMIN`, or `DOCTOR`.
 
 **Role response shape** (`TenantRoleResponse`):
 
