@@ -29,6 +29,10 @@ public class Notification extends BaseEntity {
     /** Null for role-wide notifications; those are addressed by recipientRole. */
     private UUID recipientUserId;
 
+    /** Human user code (e.g. RECEP001); preferred way to address a specific user. */
+    @Column(length = 50)
+    private String recipientUserCode;
+
     @Column(length = 150)
     private String recipientUserName;
 

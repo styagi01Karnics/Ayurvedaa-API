@@ -1,5 +1,7 @@
 package com.ayurveda.notification.mapper;
 
+import java.util.Locale;
+
 import org.springframework.stereotype.Component;
 
 import com.ayurveda.notification.dto.request.CreateNotificationRequest;
@@ -13,6 +15,7 @@ public class NotificationMapper {
     public Notification toEntity(CreateNotificationRequest request) {
         return Notification.builder()
                 .recipientUserId(request.getRecipientUserId())
+                .recipientUserCode(normalizeCode(request.getRecipientUserCode()))
                 .recipientUserName(request.getRecipientUserName())
                 .recipientRole(request.getRecipientRole())
                 .title(request.getTitle().trim())
@@ -29,6 +32,7 @@ public class NotificationMapper {
         return NotificationResponse.builder()
                 .id(notification.getId())
                 .recipientUserId(notification.getRecipientUserId())
+                .recipientUserCode(notification.getRecipientUserCode())
                 .recipientUserName(notification.getRecipientUserName())
                 .recipientRole(notification.getRecipientRole())
                 .title(notification.getTitle())
@@ -41,6 +45,13 @@ public class NotificationMapper {
                 .readAt(notification.getReadAt())
                 .createdAt(notification.getCreatedAt())
                 .build();
+    }
+
+    private static String normalizeCode(String code) {
+        if (code == null || code.isBlank()) {
+            return null;
+        }
+        return code.trim().toUpperCase(Locale.ROOT);
     }
 
 }

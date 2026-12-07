@@ -51,6 +51,7 @@ public class PaymentEventConsumer {
 
             notificationService.createNotification(CreateNotificationRequest.builder()
                     .recipientUserId(event.getInitiatedByUserId())
+                    .recipientUserCode(event.getInitiatedByUserCode())
                     .title(title)
                     .message(message)
                     .type(NotificationType.BILLING)
