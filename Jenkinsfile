@@ -1033,10 +1033,30 @@ REMOTE
 
             throw err
 
+        
         } finally {
+
+            // ==========================================
+            // DOCKER LOGOUT
+            // DEV BRANCH ONLY
+            // ==========================================
 
             if (branchName == 'dev') {
                 sh 'docker logout >/dev/null 2>&1 || true'
+            }
+
+            // ==========================================
+            // WORKSPACE CLEANUP
+            // ALL BRANCHES
+            // ==========================================
+
+            try {
+                echo "Cleaning completed build workspace..."
+                deleteDir()
+                echo "Workspace cleanup completed successfully."
+            } catch (Exception cleanupError) {
+                echo "WARNING: Workspace cleanup failed."
+                echo "Cleanup error: ${cleanupError.getMessage()}"
             }
         }
     }
