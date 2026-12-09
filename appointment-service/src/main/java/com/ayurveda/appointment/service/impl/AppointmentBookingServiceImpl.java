@@ -21,7 +21,11 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.ayurveda.appointment.client.NotificationServiceClient;
+import com.ayurveda.appointment.dto.request.CreateNotificationRequest;
 import com.ayurveda.appointment.enums.FollowUpStatus;
+import com.ayurveda.appointment.enums.NotificationPriority;
+import com.ayurveda.appointment.enums.NotificationType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -102,6 +106,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
     private final DoctorServiceClient doctorServiceClient;
     private final ActivityLogPublisher activityLogPublisher;
     private final EmailNotificationPublisher emailNotificationPublisher;
+    private final NotificationServiceClient notificationServiceClient;
 
     @Override
     @Transactional
@@ -168,6 +173,15 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         response.setConsultationTypes(consultationTypes);
 
         emailAppointmentBooked(patient, doctor, savedAppointment);
+
+        CreateNotificationRequest notificationRequest = CreateNotificationRequest.builder()
+                .type(NotificationType.APPOINTMENT)
+                .priority(NotificationPriority.MEDIUM)
+                .recipientRole("HOSPITAL_ADMIN")
+                .title("Appointment Created")
+                .message("Appointment was created for the doctor with id : "+ request.getAssignedDoctorId().toString() +" for date and time " +request.getRegistrationDate().toString() + " " + request.getSlotTime().toString() + ".")
+                .build();
+        notificationServiceClient.createNotification(notificationRequest);
 
         return ApiResponse.success(AppMessages.PATIENT_CREATED_AND_APPOINTMENT_BOOKED, response);
     }
