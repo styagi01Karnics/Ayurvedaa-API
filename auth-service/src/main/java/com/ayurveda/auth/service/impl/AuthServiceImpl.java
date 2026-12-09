@@ -480,7 +480,10 @@ public class AuthServiceImpl implements AuthService {
         if (StringUtils.hasText(request.getFullName())) {
             user.setFullName(request.getFullName().trim());
         }
-
+        if(user.getRole() == UserRole.ADMIN && StringUtils.hasText(request.getPhotoUrl())){
+            user.getTenant().setPhotoUrl(request.getPhotoUrl());
+        }
+        tenantRepository.save(user.getTenant());
         AuthUser saved = authUserRepository.save(user);
         return ApiResponse.success(
                 AuthMessages.PROFILE_UPDATED_SUCCESSFULLY,

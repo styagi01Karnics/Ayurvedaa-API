@@ -106,6 +106,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         List<PrescriptionMedicineItemRequest> medicines =
                 request.getMedicines() != null ? request.getMedicines() : List.of();
+        validateDuplicateMedicines(medicines);
         List<PrescriptionTherapySuggestionRequest> therapySuggestions =
                 request.getTherapySuggestions() != null ? request.getTherapySuggestions() : List.of();
 
@@ -149,6 +150,20 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return ApiResponse.success(
                 AppMessages.PRESCRIPTION_CREATED,
                 toEnrichedResponse(saved, savedMedicines, savedSuggestions, patient));
+    }
+
+    private void validateDuplicateMedicines(List<PrescriptionMedicineItemRequest> medicines) {
+        log.info("Validating medicines.");
+        if(medicines == null || medicines.isEmpty()){
+            return;
+        }
+        Set<UUID> uniqueMedicines = new HashSet<>();
+        for(PrescriptionMedicineItemRequest medicine: medicines){
+            if(!uniqueMedicines.add(medicine.getMedicineId())){
+                throw new BadRequestException(AppMessages.DUPLICATE_MEDICINE_FOUND + medicine.getMedicineName());
+            }
+        }
+        log.info(uniqueMedicines.toString());
     }
 
     @Override

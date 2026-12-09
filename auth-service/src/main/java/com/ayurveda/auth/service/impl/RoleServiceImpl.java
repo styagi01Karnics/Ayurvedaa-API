@@ -123,6 +123,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     @Transactional(readOnly = true)
     public ApiResponse<List<TenantRoleResponse>> listRoles() {
+        log.info("Fetching roles");
         AuthPrincipal principal = requireHospitalAdmin();
         List<TenantRole> roles = tenantRoleRepository
                 .findAllByTenantIdAndDeletedFalseOrderByRoleNameAsc(principal.getTenantId());
