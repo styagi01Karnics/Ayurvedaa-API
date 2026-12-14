@@ -50,8 +50,9 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
                     :serviceType IS NULL OR :serviceType = ''
                     OR LOWER(COALESCE(i.packageType, '')) LIKE LOWER(CONCAT('%', :serviceType, '%'))
                     OR LOWER(COALESCE(i.billSections, '')) LIKE LOWER(CONCAT('%', :serviceType, '%'))
+                    OR (LOWER(COALESCE(i.packageType, '')) = '' AND LOWER(COALESCE(i.visitType, '')) LIKE LOWER(CONCAT('%', :serviceType, '%')))
                   )
-              AND (:dateCreated IS NULL OR i.invoiceDate = :dateCreated)
+              AND (CAST(:dateCreated AS date) IS NULL OR i.invoiceDate = :dateCreated)
             ORDER BY i.invoiceDate DESC, i.createdAt DESC
             """)
     List<Invoice> searchSales(

@@ -3,7 +3,6 @@ package com.ayurveda.appointment.service.impl;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -539,9 +538,13 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
             DoctorSummaryResponse doctor =
                     fetchDoctorQuietly(appointment.getAssignedDoctorId());
+            Integer therapyDuration = appointmentTherapyRepository.findSessionDurationByPatientId(appointment.getPatientId());
+            String duration = therapyDuration != null ? therapyDuration.toString() : "No Therapy";
 
             AppointmentBookingResponse response =
                     appointmentBookingMapper.toResponse(appointment, patient, doctor);
+
+            response.setTherapyDuration(duration);
 
             response.setConsultationTypes(resolveConsultationTypes(appointment.getId()));
 

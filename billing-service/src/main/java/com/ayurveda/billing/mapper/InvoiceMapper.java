@@ -48,6 +48,7 @@ public class InvoiceMapper {
                 .invoiceId(invoice.getInvoiceNumber())
                 .patientId(invoice.getPatientId())
                 .patientName(invoice.getPatientName())
+                .patientCode(invoice.getPatientCode())
                 .contactNumber(invoice.getContactNumber())
                 .invoiceDate(invoice.getInvoiceDate())
                 .visitType(invoice.getVisitType())

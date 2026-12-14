@@ -50,4 +50,11 @@ public interface AppointmentTherapyRepository
             @Param("cancelled") TherapyStatus cancelled,
             Pageable pageable);
 
+    @Query("""
+            Select t.sessionDuration
+            From AppointmentTherapy t
+            Where t.patientId = :patientId
+            """)
+    Integer findSessionDurationByPatientId(@Param("patientId") UUID patientId);
+
 }
