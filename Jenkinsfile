@@ -1,8 +1,8 @@
+import groovy.json.JsonOutput
 
 timestamps {
     node {
         properties([
-            buildDiscarder(logRotator(numToKeepStr: '3')),
             disableConcurrentBuilds()
         ])
 
@@ -36,56 +36,69 @@ timestamps {
         // DEV BRANCH ONLY
         // ==========================================
 
-        def sendTeamsNotification = { String status, String title ->
+        def sendTeamsNotification = { String notificationStatus ->
 
-            def notificationFile =
-                "teams-notification-${env.BUILD_NUMBER}.json"
+            if (branchName != 'dev') {
+                echo "Teams notification skipped: non-dev branch."
+                return
+            }
+
+            def isFailed = notificationStatus == 'FAILED'
+            def statusColor = isFailed ? 'Attention' : 'Good'
+            def heading = "Ayurvedaa API - ${notificationStatus}"
+
+            def message = isFailed
+                ? 'Ayurvedaa API pipeline failed. Please check Jenkins console output.'
+                : 'Ayurvedaa API pipeline recovered successfully after the previous failure.'
+
+            def card = [
+                type: 'message',
+                attachments: [[
+                    contentType: 'application/vnd.microsoft.card.adaptive',
+                    content: [
+                        '$schema': 'http://adaptivecards.io/schemas/adaptive-card.json',
+                        type: 'AdaptiveCard',
+                        version: '1.4',
+                        body: [
+                            [
+                                type: 'TextBlock',
+                                text: heading,
+                                weight: 'Bolder',
+                                size: 'Large',
+                                color: statusColor,
+                                wrap: true
+                            ],
+                            [
+                                type: 'TextBlock',
+                                text: message,
+                                wrap: true
+                            ],
+                            [
+                                type: 'FactSet',
+                                facts: [
+                                    [title: 'Project', value: env.PROJECT_NAME],
+                                    [title: 'Branch', value: branchName],
+                                    [title: 'Build', value: "#${env.BUILD_NUMBER}"],
+                                    [title: 'Status', value: notificationStatus]
+                                ]
+                            ]
+                        ],
+                        actions: [[
+                            type: 'Action.OpenUrl',
+                            title: 'View Jenkins Build',
+                            url: env.BUILD_URL
+                        ]]
+                    ]
+                ]]
+            ]
+
+            def notificationFile = "teams-ayurvedaa-api-${env.BUILD_NUMBER}.json"
 
             try {
 
-                def payload = [
-                    type: 'message',
-                    attachments: [[
-                        contentType: 'application/vnd.microsoft.card.adaptive',
-                        content: [
-                            '$schema': 'http://adaptivecards.io/schemas/adaptive-card.json',
-                            type: 'AdaptiveCard',
-                            version: '1.4',
-                            body: [
-                                [
-                                    type: 'TextBlock',
-                                    text: title,
-                                    weight: 'Bolder',
-                                    size: 'Large',
-                                    wrap: true
-                                ],
-                                [
-                                    type: 'TextBlock',
-                                    text: "Ayurvedaa API - ${status}",
-                                    wrap: true
-                                ],
-                                [
-                                    type: 'FactSet',
-                                    facts: [
-                                        [title: 'Project', value: 'Ayurvedaa API'],
-                                        [title: 'Branch', value: branchName],
-                                        [title: 'Build', value: "#${env.BUILD_NUMBER}"],
-                                        [title: 'Status', value: status]
-                                    ]
-                                ]
-                            ],
-                            actions: [[
-                                type: 'Action.OpenUrl',
-                                title: 'View Jenkins Build',
-                                url: env.BUILD_URL
-                            ]]
-                        ]
-                    ]]
-                ]
-
                 writeFile(
                     file: notificationFile,
-                    text: groovy.json.JsonOutput.toJson(payload)
+                    text: JsonOutput.toJson(card)
                 )
 
                 withCredentials([
@@ -94,29 +107,31 @@ timestamps {
                         variable: 'TEAMS_WEBHOOK_URL'
                     )
                 ]) {
-                
+
                     withEnv(["NOTIFICATION_FILE=${notificationFile}"]) {
-                
+
                         sh '''
                             set +x
-                
+
                             HTTP_CODE=$(curl -sS \
                                 --connect-timeout 10 \
                                 --max-time 30 \
+                                --retry 2 \
+                                --retry-delay 2 \
                                 -o /dev/null \
                                 -w "%{http_code}" \
                                 -H "Content-Type: application/json" \
                                 --data-binary @"$NOTIFICATION_FILE" \
                                 "$TEAMS_WEBHOOK_URL")
-                
+
                             echo "Teams HTTP response: $HTTP_CODE"
-                
+
                             case "$HTTP_CODE" in
                                 2*)
                                     echo "Teams notification accepted."
                                     ;;
                                 *)
-                                    echo "ERROR: Teams notification failed."
+                                    echo "Teams notification delivery failed."
                                     exit 1
                                     ;;
                             esac
@@ -124,19 +139,20 @@ timestamps {
                     }
                 }
 
-                echo "Teams ${status} notification sent successfully."
+                echo "Teams ${notificationStatus} notification sent successfully."
 
-            } catch (Exception notificationError) {
+            } catch (notificationError) {
 
                 echo "WARNING: Teams notification could not be delivered."
                 echo "Notification error: ${notificationError.getMessage()}"
 
             } finally {
 
-                sh(
-                    returnStatus: true,
-                    script: "rm -f '${notificationFile}'"
-                )
+                try {
+                    sh "rm -f '${notificationFile}'"
+                } catch (cleanupError) {
+                    echo "WARNING: Could not remove Teams notification file."
+                }
             }
         }
 
@@ -972,32 +988,52 @@ REMOTE
             echo '=========================================='
 
             // ==========================================
-            // TEAMS RECOVERY NOTIFICATION
+            // ==========================================
+            // MICROSOFT TEAMS NOTIFICATIONS
             // DEV BRANCH ONLY
             // ==========================================
 
             if (branchName == 'dev') {
 
-                def previousResult = currentBuild.previousBuild?.result
+                def notificationStatus = null
+                def previousBuild = currentBuild.previousBuild
+                boolean failureFound = false
 
-                if (previousResult == 'FAILURE' ||
-                    previousResult == 'UNSTABLE') {
+                // Search backwards until the last successful build.
+                // This also handles aborted builds between failures.
 
-                    sendTeamsNotification(
-                        'RECOVERED',
-                        'AYURVEDAA API BUILD RECOVERED'
-                    )
+                while (previousBuild != null) {
 
+                    def previousResult = previousBuild.result
+
+                    echo "Checking previous build #${previousBuild.number}: ${previousResult}"
+
+                    if (previousResult == 'SUCCESS') {
+                        break
+                    }
+
+                    if (previousResult == 'FAILURE' ||
+                        previousResult == 'UNSTABLE') {
+
+                        failureFound = true
+                    }
+
+                    previousBuild = previousBuild.previousBuild
+                }
+
+                if (failureFound) {
+                    notificationStatus = 'RECOVERED'
                 } else {
+                    echo "No previous failure detected. Recovery notification skipped."
+                }
 
-                    echo 'No previous failed or unstable build. Recovery notification skipped.'
-
+                if (notificationStatus != null) {
+                    echo "Sending Teams notification: ${notificationStatus}"
+                    sendTeamsNotification(notificationStatus)
                 }
 
             } else {
-
-                echo "Teams recovery notification skipped for branch: ${branchName}"
-
+                echo "Teams notification skipped for non-dev branch: ${branchName}"
             }
 
         } catch (err) {
@@ -1021,10 +1057,7 @@ REMOTE
 
             if (branchName == 'dev') {
 
-                sendTeamsNotification(
-                    'FAILED',
-                    'AYURVEDAA API BUILD FAILED'
-                )
+                sendTeamsNotification('FAILED')
 
             } else {
 
@@ -1034,10 +1067,30 @@ REMOTE
 
             throw err
 
+        
         } finally {
+
+            // ==========================================
+            // DOCKER LOGOUT
+            // DEV BRANCH ONLY
+            // ==========================================
 
             if (branchName == 'dev') {
                 sh 'docker logout >/dev/null 2>&1 || true'
+            }
+
+            // ==========================================
+            // WORKSPACE CLEANUP
+            // ALL BRANCHES
+            // ==========================================
+
+            try {
+                echo "Cleaning completed build workspace..."
+                deleteDir()
+                echo "Workspace cleanup completed successfully."
+            } catch (Exception cleanupError) {
+                echo "WARNING: Workspace cleanup failed."
+                echo "Cleanup error: ${cleanupError.getMessage()}"
             }
         }
     }

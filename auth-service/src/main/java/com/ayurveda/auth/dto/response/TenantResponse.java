@@ -1,5 +1,6 @@
 package com.ayurveda.auth.dto.response;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.ayurveda.auth.enums.HospitalMailProvider;
@@ -45,5 +46,6 @@ public class TenantResponse {
     private Boolean platform;
     private TenantStatus status;
     private String provisionMessage;
+    private LocalDateTime createdAt;
 
 }

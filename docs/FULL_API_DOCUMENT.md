@@ -183,7 +183,7 @@ Response `data`:
 }
 ```
 
-`UserRole`: `SUPER_ADMIN` | `ADMIN` | `DOCTOR` | `RECEPTIONIST` | `THERAPIST` | `STAFF` (custom roles use `tenantRoleId`).  
+`role` is the tenant role code (`ADMIN`, `DOCTOR`, or a custom code); `SUPER_ADMIN` for the platform head. Custom roles are assigned via `tenantRoleId`.  
 `UserStatus`: `ACTIVE` | `INACTIVE`.  
 `TenantStatus`: `ACTIVE` | `INACTIVE` | `SUSPENDED` | `FAILED`.
 

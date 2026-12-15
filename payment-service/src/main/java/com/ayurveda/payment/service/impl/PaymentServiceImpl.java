@@ -96,6 +96,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .frontendSuccessUrl(trimToNull(request.getFrontendSuccessUrl()))
                 .frontendFailureUrl(trimToNull(request.getFrontendFailureUrl()))
                 .initiatedByUserId(TenantContext.getUserId())
+                .initiatedByUserCode(TenantContext.getUserCode())
                 .build();
 
         PaymentTransaction saved = paymentRepository.save(payment);
@@ -357,6 +358,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .invoiceId(payment.getInvoiceId())
                 .patientId(payment.getPatientId())
                 .initiatedByUserId(payment.getInitiatedByUserId())
+                .initiatedByUserCode(payment.getInitiatedByUserCode())
                 .amount(payment.getAmount())
                 .status(payment.getStatus() != null ? payment.getStatus().name() : null)
                 .paymentMode(payment.getPaymentMode())

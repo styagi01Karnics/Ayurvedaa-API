@@ -74,6 +74,7 @@ public class AuthMapper {
                 .platform(tenant.getPlatform())
                 .status(tenant.getStatus())
                 .provisionMessage(tenant.getProvisionMessage())
+                .createdAt(tenant.getCreatedAt())
                 .build();
     }
 
@@ -92,7 +93,7 @@ public class AuthMapper {
                 .mobileNumber(user.getMobileNumber())
                 .userCode(user.getUserCode())
                 .profession(user.getProfession())
-                .role(user.getRole())
+                .role(user.getRoleCode())
                 .tenantRoleId(tenantRole != null ? tenantRole.getId() : null)
                 .tenantRoleCode(tenantRole != null ? tenantRole.getRoleCode() : null)
                 .tenantRoleName(tenantRole != null ? tenantRole.getRoleName() : null)

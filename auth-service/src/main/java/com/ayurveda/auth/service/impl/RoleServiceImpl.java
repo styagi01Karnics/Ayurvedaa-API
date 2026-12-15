@@ -24,7 +24,6 @@ import com.ayurveda.auth.entity.Tenant;
 import com.ayurveda.auth.entity.TenantRole;
 import com.ayurveda.auth.entity.TenantRolePage;
 import com.ayurveda.auth.entity.UiPage;
-import com.ayurveda.auth.enums.UserRole;
 import com.ayurveda.auth.mapper.AuthMapper;
 import com.ayurveda.auth.repository.AuthUserRepository;
 import com.ayurveda.auth.repository.TenantRepository;
@@ -42,6 +41,7 @@ import com.ayurveda.common.exception.DuplicateResourceException;
 import com.ayurveda.common.exception.ForbiddenException;
 import com.ayurveda.common.exception.ResourceNotFoundException;
 import com.ayurveda.common.exception.UnauthorizedException;
+import com.ayurveda.common.tenant.RoleCodes;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +51,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Transactional
 public class RoleServiceImpl implements RoleService {
+
+    private static final Set<String> RESERVED_ROLE_CODES = Set.of(
+            RoleCodes.PLATFORM_SUPER_ADMIN, RoleCodes.ADMIN, RoleCodes.DOCTOR);
 
     private final TenantRepository tenantRepository;
     private final TenantRoleRepository tenantRoleRepository;
@@ -78,6 +81,9 @@ public class RoleServiceImpl implements RoleService {
         Tenant tenant = requireHospitalTenant(principal.getTenantId());
 
         String roleCode = resolveRoleCode(request.getRoleCode(), request.getRoleName());
+        if (RESERVED_ROLE_CODES.contains(roleCode)) {
+            throw new BadRequestException("Role code " + roleCode + " is reserved for a built-in role.");
+        }
         if (tenantRoleRepository.existsByTenantIdAndRoleCodeIgnoreCaseAndDeletedFalse(
                 tenant.getId(), roleCode)) {
             throw new DuplicateResourceException(AuthMessages.ROLE_CODE_ALREADY_EXISTS + roleCode);
@@ -287,7 +293,7 @@ public class RoleServiceImpl implements RoleService {
 
     private AuthPrincipal requireHospitalAdmin() {
         AuthPrincipal principal = currentPrincipal();
-        if (!UserRole.ADMIN.name().equals(principal.getRole())) {
+        if (!RoleCodes.ADMIN.equals(principal.getRole())) {
             throw new ForbiddenException(
                     "Only hospital admin can manage roles. Platform Super Admin is not used for Role Management.");
         }

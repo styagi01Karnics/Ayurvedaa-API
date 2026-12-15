@@ -132,7 +132,7 @@ Use this JWT for all Step-2 clinical APIs.
 | GET | `/users` | Bearer + admin/settings | — | `List<UserResponse>` | Tenant users |
 | GET | `/users/paged` | Bearer + admin/settings | `page`, `size` | `PagedResponse<UserResponse>` | Paginated |
 | GET | `/users/{userId}` | Bearer + admin/settings | path UUID | `UserResponse` | |
-| PUT | `/users/{userId}` | Bearer + admin/settings | `fullName?`, `email?`, `role?`, `tenantRoleId?`, `status?` | `UserResponse` | |
+| PUT | `/users/{userId}` | Bearer + admin/settings | `fullName?`, `email?`, `tenantRoleId?`, `status?` | `UserResponse` | |
 | PUT | `/users/{userId}/status` | Bearer + admin/settings | `status` | `UserResponse` | |
 | DELETE | `/users/{userId}` | Bearer + admin/settings | — | `null` | Soft-delete |
 | GET | `/tenant` | Bearer | — | `TenantResponse` | Current hospital/platform |
@@ -201,7 +201,7 @@ Use this JWT for all Step-2 clinical APIs.
 
 - **UserResponse:** `id`, `tenantId`, `tenantCode`, `schemaName`, `email`, `fullName`, `mobileNumber`, `role`, `tenantRoleId`, `tenantRoleCode`, `tenantRoleName`, `pageCodes`, `status`
 - **TenantResponse:** clinic/contact fields, `tenantCode`, `schemaName`, `platform`, `status`, `provisionMessage`
-- **UserRole:** `SUPER_ADMIN`, `ADMIN`, `MANAGER`, `RECEPTIONIST`, `DIETICIAN`, `DOCTOR`, `CHEMIST`
+- **Role:** `role` is the tenant role code (`ADMIN`, `DOCTOR`, or a custom code such as `QA_LOGIN_ROLE`); `SUPER_ADMIN` for the platform head. `tenantRoleName` is the assigned role's display name.
 - **TenantStatus:** `PROVISIONING`, `ACTIVE`, `INACTIVE`, `SUSPENDED`, `FAILED`
 
 For full request/response examples and FE page flows, use [AUTH_API_GUIDE.md](../../auth-service/docs/AUTH_API_GUIDE.md).

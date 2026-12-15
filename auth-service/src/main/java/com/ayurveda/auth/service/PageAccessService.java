@@ -10,9 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ayurveda.auth.entity.AuthUser;
 import com.ayurveda.auth.entity.TenantRolePage;
 import com.ayurveda.auth.entity.UiPage;
-import com.ayurveda.auth.enums.UserRole;
 import com.ayurveda.auth.repository.TenantRolePageRepository;
 import com.ayurveda.auth.repository.UiPageRepository;
+import com.ayurveda.common.tenant.RoleCodes;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +25,7 @@ public class PageAccessService {
 
     @Transactional(readOnly = true)
     public List<String> resolvePageCodes(AuthUser user) {
-        if (user.getRole() == UserRole.SUPER_ADMIN || user.getRole() == UserRole.ADMIN) {
+        if (user.isPlatformAdmin() || RoleCodes.ADMIN.equalsIgnoreCase(user.getRoleCode())) {
             return uiPageRepository.findAllByDeletedFalseOrderBySortOrderAsc().stream()
                     .map(UiPage::getPageCode)
                     .toList();

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.ayurveda.auth.enums.Profession;
-import com.ayurveda.auth.enums.UserRole;
 import com.ayurveda.auth.enums.UserStatus;
 
 import lombok.AllArgsConstructor;
@@ -29,7 +28,8 @@ public class UserResponse {
     private String mobileNumber;
     private String userCode;
     private Profession profession;
-    private UserRole role;
+    /** Role code: SUPER_ADMIN for the platform head, otherwise the tenant role code. */
+    private String role;
     private UUID tenantRoleId;
     private String tenantRoleCode;
     private String tenantRoleName;

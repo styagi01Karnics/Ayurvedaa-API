@@ -33,6 +33,7 @@ public class PaymentEvent {
     private UUID invoiceId;
     private UUID patientId;
     private UUID initiatedByUserId;
+    private String initiatedByUserCode;
 
     private BigDecimal amount;
     private String status;

@@ -92,6 +92,9 @@ public class PaymentTransaction extends BaseEntity {
 
     private UUID initiatedByUserId;
 
+    @Column(length = 50)
+    private String initiatedByUserCode;
+
     @Column(columnDefinition = "TEXT")
     private String rawCallback;
 
