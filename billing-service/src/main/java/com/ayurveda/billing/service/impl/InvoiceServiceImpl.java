@@ -93,6 +93,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .invoiceNumber(invoiceNumberGenerator.generate())
                 .patientId(request.getPatientId())
                 .patientName(request.getPatientName().trim())
+                .patientCode(request.getPatientCode().trim())
                 .contactNumber(request.getContactNumber())
                 .invoiceDate(request.getInvoiceDate())
                 .visitType(request.getVisitType())

@@ -34,6 +34,9 @@ public class CreateInvoiceRequest {
     @Size(max = 150)
     private String patientName;
 
+    @Size(max = 50)
+    private String patientCode;
+
     @Size(max = 20)
     private String contactNumber;
 

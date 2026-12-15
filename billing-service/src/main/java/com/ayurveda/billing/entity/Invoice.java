@@ -41,6 +41,9 @@ public class Invoice extends AuditedEntity {
     @Column(nullable = false, length = 150)
     private String patientName;
 
+    @Column(length = 50)
+    private String patientCode;
+
     @Column(length = 20)
     private String contactNumber;
 

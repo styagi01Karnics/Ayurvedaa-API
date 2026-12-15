@@ -28,6 +28,7 @@ public class InvoiceResponse {
     private String invoiceId;
     private UUID patientId;
     private String patientName;
+    private String patientCode;
     private String contactNumber;
     private LocalDate invoiceDate;
     private VisitType visitType;
