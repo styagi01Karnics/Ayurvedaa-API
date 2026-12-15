@@ -14,7 +14,8 @@ import java.util.Set;
 public enum PatientListTab {
 
     ACTIVE,
-    INACTIVE;
+    INACTIVE,
+    ALL;
 
     /** CANCELLED and COMPLETED — need follow-up check for active/inactive. */
     public static Set<BookingStatus> closedStatuses() {
@@ -32,7 +33,7 @@ public enum PatientListTab {
      */
     public Set<BookingStatus> getQueryStatuses() {
         return switch (this) {
-            case ACTIVE -> EnumSet.allOf(BookingStatus.class);
+            case ACTIVE, ALL -> EnumSet.allOf(BookingStatus.class);
             case INACTIVE -> EnumSet.copyOf(closedStatuses());
         };
     }

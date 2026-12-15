@@ -316,6 +316,8 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
         if (statusTab == PatientListTab.ACTIVE) {
             return !closed || hasFollowUp;
+        } else if (statusTab == PatientListTab.ALL) {
+            return true;
         }
         return closed && !hasFollowUp;
     }
