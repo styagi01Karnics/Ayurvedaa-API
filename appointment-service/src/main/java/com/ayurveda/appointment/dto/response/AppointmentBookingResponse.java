@@ -30,6 +30,8 @@ public class AppointmentBookingResponse {
 
     private LocalTime slotTime;
 
+    private String therapyDuration;
+
     private UUID assignedDoctorId;
 
     private DoctorSummaryResponse assignedDoctor;

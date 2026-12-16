@@ -1,5 +1,7 @@
 package com.ayurveda.medicine.mapper;
 
+import com.ayurveda.common.exception.BadRequestException;
+import com.ayurveda.medicine.constant.MedicineMessages;
 import org.springframework.stereotype.Component;
 
 import com.ayurveda.medicine.dto.request.CreateMedicineRequest;
@@ -10,10 +12,15 @@ import com.ayurveda.medicine.enums.MedicineStatus;
 import com.ayurveda.medicine.enums.MedicineStockStatus;
 import com.ayurveda.medicine.util.MedicineStatusResolver;
 
+import java.time.LocalDate;
+
 @Component
 public class MedicineMapper {
 
     public Medicine toEntity(CreateMedicineRequest request, int defaultThreshold) {
+        if(request.getExpiryDate() == null || request.getExpiryDate().isBefore(LocalDate.now().plusDays(1))){
+            throw new BadRequestException(MedicineMessages.MEDICINE_EXPIRED + request.getMedicineName());
+        }
         int threshold = request.getLowStockThreshold() != null
                 ? request.getLowStockThreshold()
                 : defaultThreshold;

@@ -3,6 +3,8 @@ package com.ayurveda.appointment.service.impl;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -18,9 +20,15 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.ayurveda.appointment.client.NotificationServiceClient;
+import com.ayurveda.appointment.dto.request.CreateNotificationRequest;
+import com.ayurveda.appointment.enums.FollowUpStatus;
+import com.ayurveda.appointment.enums.NotificationPriority;
+import com.ayurveda.appointment.enums.NotificationType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -75,6 +83,8 @@ import com.ayurveda.common.validation.IdProofValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import static com.ayurveda.appointment.common.Constants.INDIA;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -95,6 +105,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
     private final DoctorServiceClient doctorServiceClient;
     private final ActivityLogPublisher activityLogPublisher;
     private final EmailNotificationPublisher emailNotificationPublisher;
+    private final NotificationServiceClient notificationServiceClient;
 
     @Override
     @Transactional
@@ -161,6 +172,15 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         response.setConsultationTypes(consultationTypes);
 
         emailAppointmentBooked(patient, doctor, savedAppointment);
+
+        CreateNotificationRequest notificationRequest = CreateNotificationRequest.builder()
+                .type(NotificationType.APPOINTMENT)
+                .priority(NotificationPriority.MEDIUM)
+                .recipientRole("HOSPITAL_ADMIN")
+                .title("Appointment Created")
+                .message("Appointment was created for the doctor with id : "+ request.getAssignedDoctorId().toString() +" for date and time " +request.getRegistrationDate().toString() + " " + request.getSlotTime().toString() + ".")
+                .build();
+        notificationServiceClient.createNotification(notificationRequest);
 
         return ApiResponse.success(AppMessages.PATIENT_CREATED_AND_APPOINTMENT_BOOKED, response);
     }
@@ -296,6 +316,8 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
         if (statusTab == PatientListTab.ACTIVE) {
             return !closed || hasFollowUp;
+        } else if (statusTab == PatientListTab.ALL) {
+            return true;
         }
         else if(statusTab == PatientListTab.ALL){
             return true;
@@ -521,9 +543,13 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
             DoctorSummaryResponse doctor =
                     fetchDoctorQuietly(appointment.getAssignedDoctorId());
+            Integer therapyDuration = appointmentTherapyRepository.findSessionDurationByPatientId(appointment.getPatientId());
+            String duration = therapyDuration != null ? therapyDuration.toString() : "No Therapy";
 
             AppointmentBookingResponse response =
                     appointmentBookingMapper.toResponse(appointment, patient, doctor);
+
+            response.setTherapyDuration(duration);
 
             response.setConsultationTypes(resolveConsultationTypes(appointment.getId()));
 
@@ -830,6 +856,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
     @Transactional(readOnly = true)
     public ApiResponse<DashboardTodaysScheduleResponse> getDashboardTodaysSchedule(UUID doctorId) {
         LocalDate today = LocalDate.now();
+        ZonedDateTime indiaDateTime = ZonedDateTime.now(ZoneId.of(INDIA));
         log.info("Fetching dashboard today's schedule for date {}, doctorId={}", today, doctorId);
 
         if (doctorId != null) {
@@ -861,6 +888,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         DashboardTodaysScheduleResponse response = DashboardTodaysScheduleResponse.builder()
                 .date(today)
                 .currentDateTime(LocalDateTime.now())
+                .indianTimezoneOffset(indiaDateTime.getOffset())
                 .ongoingAppointment(ongoing != null ? toScheduleItem(ongoing) : null)
                 .nextAppointment(next != null ? toScheduleItem(next) : null)
                 .remainingToday(remainingToday)
@@ -1265,5 +1293,6 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
             throw new ResourceNotFoundException(AppConstants.DOCTOR_NOT_FOUND_WITH_ID + doctorId);
         }
     }
+
 
 }

@@ -6,6 +6,7 @@ public enum BookingStatus {
     CANCELLED,
     RESCHEDULED,
     IN_CONSULTATION,
-    COMPLETED
+    COMPLETED,
+    NOT_VISITED
 
 }

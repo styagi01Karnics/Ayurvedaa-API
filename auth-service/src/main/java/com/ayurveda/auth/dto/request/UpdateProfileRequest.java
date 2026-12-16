@@ -17,4 +17,8 @@ public class UpdateProfileRequest {
     @Size(max = 100)
     private String fullName;
 
+    /** Optional primary-contact photo URL after file-upload-service; stored on tenant. */
+    @Size(max = 7_000_000)
+    private String photoUrl;
+
 }

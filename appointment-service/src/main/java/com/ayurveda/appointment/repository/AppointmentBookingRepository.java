@@ -9,12 +9,14 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.ayurveda.appointment.entity.AppointmentBooking;
 import com.ayurveda.appointment.enums.BookingStatus;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public interface AppointmentBookingRepository
@@ -262,5 +264,17 @@ public interface AppointmentBookingRepository
             @Param("from") LocalDate from,
             @Param("to") LocalDate to,
             @Param("cancelled") BookingStatus cancelled);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("""
+            UPDATE AppointmentBooking a
+            SET a.bookingStatus = :newStatus
+            WHERE a.registrationDate < :date
+            AND a.bookingStatus in :statusToUpdate
+            AND a.deleted = false
+            """)
+    int updateUnvisitedAppointments(@Param("newStatus") BookingStatus newStatus, @Param("date") LocalDate date, @Param("statusToUpdate") List<BookingStatus> statusToUpdate);
+
 
 }

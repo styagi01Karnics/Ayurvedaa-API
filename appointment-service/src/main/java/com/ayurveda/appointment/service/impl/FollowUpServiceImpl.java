@@ -54,6 +54,7 @@ public class FollowUpServiceImpl implements FollowUpService {
         DoctorSummaryResponse doctor = fetchDoctor(request.getAssignedDoctorId());
         ConsultationTypeMaster visitType = fetchConsultationType(request.getVisitTypeId());
 
+        validateConflictingFollowUp(request);
         FollowUpStatus status = request.getStatus() != null
                 ? request.getStatus()
                 : FollowUpStatus.UPCOMING;
@@ -78,6 +79,15 @@ public class FollowUpServiceImpl implements FollowUpService {
 
         return ApiResponse.success(
                 AppMessages.FOLLOW_UP_CREATED, toResponse(saved, patient, doctor, visitType));
+    }
+
+    private void validateConflictingFollowUp(CreateFollowUpRequest request) {
+        List<FollowUp> followUps = followUpRepository.findByDoctorIdAndDateTimeAndStatusIn(request.getAssignedDoctorId(),
+                request.getAppointmentDate(),
+                List.of(FollowUpStatus.UPCOMING));
+        if(followUps != null && !followUps.isEmpty()){
+            throw new BadRequestException(AppMessages.DOCTOR_SLOT_ALREADY_BOOKED);
+        }
     }
 
     @Override

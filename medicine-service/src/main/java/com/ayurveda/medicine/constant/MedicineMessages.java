@@ -39,5 +39,6 @@ public final class MedicineMessages {
 
     public static final String MEDICINE_NOT_FOUND = "Medicine not found.";
     public static final String INSUFFICIENT_STOCK_PREFIX = "Insufficient stock for '";
+    public static final String MEDICINE_EXPIRED = "The medicine you are attempting to add is expired. ";
 
 }
