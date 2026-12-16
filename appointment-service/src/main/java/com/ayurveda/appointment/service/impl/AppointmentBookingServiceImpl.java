@@ -1291,16 +1291,5 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         }
     }
 
-    @Scheduled(cron = "0 5 0 * * *")
-    public void schedulerToUpdateUnvisitedAppointmentAndFollowUps(){
-        int updatedBooking = appointmentBookingRepository.updateUnvisitedAppointments(BookingStatus.NOT_VISITED,
-                LocalDate.now(),
-                List.of(BookingStatus.SCHEDULED, BookingStatus.RESCHEDULED));
-        log.info("{} bookings marked not visited.", updatedBooking);
 
-        int updateFollowUps = followUpRepository.updateUnvisitedFollowUps(FollowUpStatus.MISSED,
-                LocalDateTime.now(),
-                List.of(FollowUpStatus.UPCOMING));
-        log.info("{} followUps marked missed.", updateFollowUps);
-    }
 }
