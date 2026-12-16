@@ -433,15 +433,16 @@ public class AuthServiceImpl implements AuthService {
 
         user.setDeleted(true);
         user.setStatus(UserStatus.INACTIVE);
-        authUserRepository.save(user);
-        passwordResetTokenRepository.invalidateActiveTokensForUser(user.getId());
+        AuthUser deletedUser = authUserRepository.saveAndFlush(user);
+        log.info("User deleted successfully.");
+        passwordResetTokenRepository.invalidateActiveTokensForUser(deletedUser.getId());
 
         activityLogPublisher.record(
                 "Settings",
                 ActivityActionType.DELETED,
-                userTarget(user),
+                userTarget(deletedUser),
                 null,
-                user.getRoleCode(),
+                deletedUser.getRoleCode(),
                 principal.getUserId(),
                 principal.getEmail(),
                 principal.getRole());
