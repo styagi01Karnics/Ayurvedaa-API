@@ -35,6 +35,7 @@
         <module>notification-service</module>
         <module>payment-service</module>
         <module>api-gateway</module>
+        <module>messaging-service</module>
     </modules>
 
     <properties>

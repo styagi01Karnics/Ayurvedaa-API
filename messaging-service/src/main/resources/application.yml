@@ -1,3 +1,5 @@
+server:
+  port: 8114
 spring:
   application:
     name: medicine-service
@@ -22,6 +24,19 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+  mail:
+    host: smtp.office365.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
 auth:
   jwt:
     secret: ${JWT_SECRET}
