@@ -72,6 +72,15 @@ public final class AppMessages {
     public static final String APPOINTMENT_MARKED_COMPLETED =
             "Appointment marked as completed.";
 
+    public static final String APPOINTMENT_DATE_IN_PAST =
+            "Appointment date cannot be in the past. Please select a appropriate date.";
+
+    public static final String APPOINTMENT_TIME_OUT_OF_RANGE =
+            "Appointment time must be between %s and %s Please select a valid time slot.";
+
+    public static final String APPOINTMENT_TIME_IN_PAST =
+            "The selected appointment time has already passed. Please choose a future time.";
+
     /* ==========================
        Appointment
        ========================== */
