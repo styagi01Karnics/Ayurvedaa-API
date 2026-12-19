@@ -108,3 +108,7 @@ management:
     metrics:
       export:
         enabled: true
+
+appointment:
+  first-slot: ${FIRST_SLOT_TIME:09:00}
+  last-slot: ${LAST_SLOT_TIME:19:00}
