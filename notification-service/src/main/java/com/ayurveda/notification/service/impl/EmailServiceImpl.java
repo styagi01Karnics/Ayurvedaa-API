@@ -153,7 +153,6 @@ public class EmailServiceImpl implements EmailService {
                     message.setTo(to);
                     message.setSubject(subject);
                     message.setText(body);
-                    log.info("The sending mail is : {}", message.getFrom());
                     mailSender.send(message);
                 }
                 log.info("Email sent via SMTP provider={} to={} attempt={}", provider, to, attempts);
@@ -255,7 +254,6 @@ public class EmailServiceImpl implements EmailService {
         if (StringUtils.hasText(b)) {
             return b.trim();
         }
-
         return null;
     }
 }
