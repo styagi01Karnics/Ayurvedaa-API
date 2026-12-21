@@ -25,6 +25,7 @@ import com.ayurveda.appointment.dto.request.CreateNotificationRequest;
 import com.ayurveda.appointment.enums.FollowUpStatus;
 import com.ayurveda.appointment.enums.NotificationPriority;
 import com.ayurveda.appointment.enums.NotificationType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -107,6 +108,12 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
     private final EmailNotificationPublisher emailNotificationPublisher;
     private final NotificationServiceClient notificationServiceClient;
 
+    @Value("${appointment.first-slot}")
+    LocalTime firstSlot;
+
+    @Value("${appointment.last-slot}")
+    LocalTime lastSlot;
+
     @Override
     @Transactional
     public ApiResponse<AppointmentBookingResponse> createAppointment(
@@ -127,6 +134,8 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
                 request.getRegistrationDate(),
                 request.getSlotTime(),
                 null);
+
+        validateDateAndSlotTime(request.getRegistrationDate(), request.getSlotTime());
 
         ApiResponse<PatientSummaryResponse> patientResponse =
                 patientServiceClient.createPatient(
@@ -183,6 +192,18 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         notificationServiceClient.createNotification(notificationRequest);
 
         return ApiResponse.success(AppMessages.PATIENT_CREATED_AND_APPOINTMENT_BOOKED, response);
+    }
+
+    private void validateDateAndSlotTime(LocalDate registrationDate, LocalTime slotTime) {
+        if(registrationDate.isBefore(LocalDate.now())){
+            throw new BadRequestException(AppMessages.APPOINTMENT_DATE_IN_PAST);
+        }
+        if(slotTime.isBefore(firstSlot) || slotTime.isAfter(lastSlot)){
+            throw new BadRequestException(String.format(AppMessages.APPOINTMENT_TIME_OUT_OF_RANGE, firstSlot, lastSlot));
+        }
+        if(slotTime.isBefore(LocalTime.now())){
+            throw new BadRequestException(AppMessages.APPOINTMENT_TIME_IN_PAST);
+        }
     }
 
     @Override
