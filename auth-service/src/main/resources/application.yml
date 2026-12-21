@@ -94,3 +94,6 @@ management:
     metrics:
       export:
         enabled: true
+
+internal:
+  api-key: ${INTERNAL_API_KEY}

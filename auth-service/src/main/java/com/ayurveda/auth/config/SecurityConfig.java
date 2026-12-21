@@ -55,6 +55,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/validate").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/tenants").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/public/schemas/{accessKey}").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
