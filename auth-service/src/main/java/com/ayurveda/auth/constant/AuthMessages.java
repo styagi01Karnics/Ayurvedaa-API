@@ -139,4 +139,7 @@ public final class AuthMessages {
     public static final String HOSPITAL_MAIL_PASSWORD_REQUIRED =
             "Hospital mail password is required when configuring the mailbox for the first time.";
 
+    public static final String TENANT_SCHEMAS_FETCHED =
+            "Hospital schemas fetched.";
+
 }
