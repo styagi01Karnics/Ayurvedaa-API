@@ -63,12 +63,15 @@ services:
     networks:
       - ayurvedaa-app-net
 
-  appointment-service:
+    appointment-service:
     image: sunardock/ayurvedaa-api-appointment-service:${IMAGE_TAG}
     container_name: ayurvedaa-api-appointment-service
     restart: unless-stopped
     env_file:
       - .env
+    secrets:
+      - source: auth_internal_api_key
+        target: INTERNAL_API_KEY
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
@@ -211,15 +214,15 @@ services:
     networks:
       - ayurvedaa-app-net
 
-  auth-service:
+    auth-service:
     image: sunardock/ayurvedaa-api-auth-service:${IMAGE_TAG}
     container_name: ayurvedaa-api-auth-service
     restart: unless-stopped
     env_file:
       - .env
     secrets:
-    - source: auth_internal_api_key
-      target: INTERNAL_API_KEY
+      - source: auth_internal_api_key
+        target: INTERNAL_API_KEY
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
@@ -231,7 +234,7 @@ services:
       - "8111:8111"
     networks:
       - ayurvedaa-app-net
-
+      
   payment-service:
     image: sunardock/ayurvedaa-api-payment-service:${IMAGE_TAG}
     container_name: ayurvedaa-api-payment-service
