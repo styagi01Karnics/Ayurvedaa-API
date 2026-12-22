@@ -63,7 +63,7 @@ services:
     networks:
       - ayurvedaa-app-net
 
-    appointment-service:
+  appointment-service:
     image: sunardock/ayurvedaa-api-appointment-service:${IMAGE_TAG}
     container_name: ayurvedaa-api-appointment-service
     restart: unless-stopped
@@ -214,7 +214,7 @@ services:
     networks:
       - ayurvedaa-app-net
 
-    auth-service:
+  auth-service:
     image: sunardock/ayurvedaa-api-auth-service:${IMAGE_TAG}
     container_name: ayurvedaa-api-auth-service
     restart: unless-stopped
