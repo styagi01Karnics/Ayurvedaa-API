@@ -1,4 +1,7 @@
 spring:
+  config:
+    import: "configtree:/run/secrets/"
+
   application:
     name: auth-service
   datasource:
