@@ -297,4 +297,4 @@ volumes:
 
 secrets:
   auth_internal_api_key:
-    file: /etc/ayurvedaa/secrets/auth_internal_api_key
+    file: ./secrets/auth_internal_api_key
