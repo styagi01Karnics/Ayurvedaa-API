@@ -165,4 +165,8 @@ public class TenantCodeGenerator {
         return sb.toString();
     }
 
+    public String generateAdminUserCode(String tenantCode){
+        return "ADM-" + tenantCode;
+    }
+
 }
