@@ -69,12 +69,16 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    secrets:
+      - source: auth_internal_api_key
+        target: INTERNAL_API_KEY
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: 1
+      AUTH_SERVICE_URL: http://auth-service:8111
     ports:
       - "8103:8103"
     networks:
@@ -216,6 +220,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    secrets:
+      - source: auth_internal_api_key
+        target: INTERNAL_API_KEY
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
@@ -227,7 +234,7 @@ services:
       - "8111:8111"
     networks:
       - ayurvedaa-app-net
-
+      
   payment-service:
     image: sunardock/ayurvedaa-api-payment-service:${IMAGE_TAG}
     container_name: ayurvedaa-api-payment-service
@@ -287,3 +294,7 @@ networks:
 
 volumes:
   kafka_data:
+
+secrets:
+  auth_internal_api_key:
+    file: ./secrets/auth_internal_api_key

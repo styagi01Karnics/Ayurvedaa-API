@@ -54,3 +54,14 @@ uploads/
 !docker-compose.yml
 !**/src/main/resources/application.yml
 !**/src/main/resources/application-tenant.yml
+
+.env
+.env.*
+!.env.example
+
+secrets/
+
+*.pem
+*.key
+*.p12
+*.jks
