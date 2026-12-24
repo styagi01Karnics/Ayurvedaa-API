@@ -216,6 +216,7 @@ public class BillingServiceImpl implements BillingService {
         return CreateInvoiceRequest.builder()
                 .patientId(request.getPatientId() != null ? request.getPatientId() : billing.getPatientId())
                 .patientName(firstText(request.getPatientName(), billing.getPatientName()))
+                .patientCode(request.getPatientCode())
                 .contactNumber(firstText(request.getContactNumber(), billing.getContactNumber()))
                 .invoiceDate(request.getInvoiceDate() != null
                         ? request.getInvoiceDate()

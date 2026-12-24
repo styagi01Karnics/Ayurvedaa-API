@@ -201,7 +201,7 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         if(slotTime.isBefore(firstSlot) || slotTime.isAfter(lastSlot)){
             throw new BadRequestException(String.format(AppMessages.APPOINTMENT_TIME_OUT_OF_RANGE, firstSlot, lastSlot));
         }
-        if(slotTime.isBefore(LocalTime.now())){
+        if(registrationDate.isBefore(LocalDate.now().plusDays(1)) && slotTime.isBefore(LocalTime.now())){
             throw new BadRequestException(AppMessages.APPOINTMENT_TIME_IN_PAST);
         }
     }

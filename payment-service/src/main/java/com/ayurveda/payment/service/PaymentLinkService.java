@@ -45,7 +45,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PaymentLinkService {
 
     /** Active window after create / share. */
-    private static final int LINK_TTL_MINUTES = 15;
+    private static final int LINK_TTL_MINUTES = 5;
     private static final List<String> ACTIVE_STATUSES =
             List.of(PaymentLinkStatus.SHARED, PaymentLinkStatus.OPEN);
     private static final DateTimeFormatter EXPIRY_FORMAT =
