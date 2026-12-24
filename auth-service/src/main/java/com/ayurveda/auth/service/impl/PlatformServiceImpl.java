@@ -172,7 +172,7 @@ public class PlatformServiceImpl implements PlatformService {
             AuthUser admin = AuthUser.builder()
                     .tenant(saved)
                     .email(loginEmail)
-                    .userCode(request.getUserCode().trim())
+                    .userCode(userCode)
                     .fullName(request.getFullName().trim())
                     .mobileNumber(trimToNull(request.getMobileNumber()))
                     .passwordHash(passwordEncoder.encode(request.getPassword()))
