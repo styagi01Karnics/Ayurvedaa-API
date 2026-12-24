@@ -126,6 +126,7 @@ public class PlatformServiceImpl implements PlatformService {
         String baseTenantCode = tenantCodeGenerator.generate(hospitalName, request.getState());
         String tenantCode = tenantCodeGenerator.allocateUnique(baseTenantCode, this::isTenantCodeOrSchemaTaken);
         String schemaName = schemaProvisioningService.buildSchemaName(tenantCode);
+        String userCode = tenantCodeGenerator.generateAdminUserCode(tenantCode);
 
         String contactEmail = request.getEmail().trim().toLowerCase();
         if (authUserRepository.existsByEmailIgnoreCaseAndDeletedFalse(contactEmail)) {
@@ -171,7 +172,7 @@ public class PlatformServiceImpl implements PlatformService {
             AuthUser admin = AuthUser.builder()
                     .tenant(saved)
                     .email(loginEmail)
-                    .userCode(request.getUserCode().trim())
+                    .userCode(userCode)
                     .fullName(request.getFullName().trim())
                     .mobileNumber(trimToNull(request.getMobileNumber()))
                     .passwordHash(passwordEncoder.encode(request.getPassword()))
