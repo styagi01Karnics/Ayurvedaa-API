@@ -12,5 +12,4 @@ public class PaymentLinkProperties {
 
     /** Public payment-service host used to build /pay/{token} and qrPayload (not localhost). */
     private String payPageBaseUrl = "http://45.195.229.15:8112";
-    private final int LINK_TTL_MINUTES = 5;
 }

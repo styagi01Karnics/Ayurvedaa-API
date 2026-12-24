@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS ${schema}.billing_invoices (
     paid_amount        NUMERIC(12, 2) NOT NULL DEFAULT 0,
     left_amount        NUMERIC(12, 2) NOT NULL,
     status             VARCHAR(20) NOT NULL,
-    bill_sections      VARCHAR(50) NOT NULL
+    bill_sections      VARCHAR(50) NOT NULL,
+    patient_code       VARCHAR(50)
 );
 
 CREATE TABLE IF NOT EXISTS ${schema}.billing_invoice_items (
