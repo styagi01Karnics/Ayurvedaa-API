@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS ${schema}.payment_links (
     email           VARCHAR(150) NOT NULL,
     phone           VARCHAR(20),
     schema_name     VARCHAR(63),
+    shared_at       TIMESTAMP WITHOUT TIME ZONE,
     tenant_code     VARCHAR(50),
     tenant_id       UUID,
     expires_at      TIMESTAMP WITHOUT TIME ZONE NOT NULL,
