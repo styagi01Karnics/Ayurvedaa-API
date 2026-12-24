@@ -45,7 +45,6 @@ import lombok.extern.slf4j.Slf4j;
 public class PaymentLinkService {
 
     /** Active window after create / share. */
-    private static final int LINK_TTL_MINUTES = 15;
     private static final List<String> ACTIVE_STATUSES =
             List.of(PaymentLinkStatus.SHARED, PaymentLinkStatus.OPEN);
     private static final DateTimeFormatter EXPIRY_FORMAT =
@@ -72,7 +71,7 @@ public class PaymentLinkService {
 
         PaymentLink saved;
         if (existing != null) {
-            existing.setExpiresAt(LocalDateTime.now().plusMinutes(LINK_TTL_MINUTES));
+            existing.setExpiresAt(LocalDateTime.now().plusMinutes(paymentLinkProperties.getLINK_TTL_MINUTES()));
             saved = paymentLinkRepository.save(existing);
         } else {
             paymentLinkRepository
@@ -95,7 +94,7 @@ public class PaymentLinkService {
                     .schemaName(schema)
                     .tenantCode(TenantContext.getTenantCode())
                     .tenantId(TenantContext.getTenantId())
-                    .expiresAt(now.plusMinutes(LINK_TTL_MINUTES))
+                    .expiresAt(now.plusMinutes(paymentLinkProperties.getLINK_TTL_MINUTES()))
                     .status(PaymentLinkStatus.SHARED)
                     .sharedAt(Boolean.TRUE.equals(request.getSendEmail()) ? now : null)
                     .build();
