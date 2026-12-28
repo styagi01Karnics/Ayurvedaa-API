@@ -15,6 +15,7 @@ public class AuthPrincipal {
     private final UUID tenantId;
     private final String tenantCode;
     private final String schemaName;
+    private final String hospitalName;
     private final String email;
     private final String role;
     private final UUID tenantRoleId;

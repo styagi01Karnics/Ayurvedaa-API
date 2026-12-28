@@ -36,6 +36,7 @@ public class JwtClaimParser {
                 .tenantId(tenantIdRaw != null ? UUID.fromString(tenantIdRaw) : null)
                 .tenantCode(claims.get("tenantCode", String.class))
                 .schemaName(claims.get("schemaName", String.class))
+                .hospitalName(claims.get("hospitalName", String.class))
                 .email(claims.get("email", String.class))
                 .userCode(claims.get("userCode", String.class))
                 .role(claims.get("role", String.class))

@@ -50,6 +50,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public ApiResponse<EmailSendResponse> sendEmail(SendEmailRequest request) {
+        log.info("Sending mail to {}", request.getTo());
         String to = request.getTo() != null ? request.getTo().trim() : "";
         String subject = request.getSubject() != null ? request.getSubject().trim() : "";
         String body = request.getBody() != null ? request.getBody() : "";
