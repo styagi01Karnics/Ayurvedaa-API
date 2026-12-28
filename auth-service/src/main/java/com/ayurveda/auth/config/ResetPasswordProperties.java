@@ -23,6 +23,6 @@ public class ResetPasswordProperties {
      * Frontend reset-password page base URL used in the email link.
      * Token is appended as {@code ?token=…}.
      */
-    private String resetLinkBaseUrl = "http://localhost:3000/reset-password";
+    private String resetLinkBaseUrl = "http://45.195.229.15:7000/reset-password";
 
 }
