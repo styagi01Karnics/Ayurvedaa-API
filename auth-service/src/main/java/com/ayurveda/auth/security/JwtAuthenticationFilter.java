@@ -61,6 +61,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             principal.getTenantId(),
                             principal.getTenantCode(),
                             principal.getSchemaName(),
+                            principal.getHospitalName(),
                             principal.getUserId(),
                             principal.getRole(),
                             header);

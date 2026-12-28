@@ -220,6 +220,7 @@ public class PlatformServiceImpl implements PlatformService {
         UUID callerTenantId = TenantContext.getTenantId();
         String callerTenantCode = TenantContext.getTenantCode();
         String callerSchema = TenantContext.getSchemaName();
+        String callerHospitalName = TenantContext.getHospitalName();
         UUID callerUserId = TenantContext.getUserId();
         String callerRole = TenantContext.getRole();
         String callerAuth = TenantContext.getAuthorizationHeader();
@@ -228,7 +229,7 @@ public class PlatformServiceImpl implements PlatformService {
         try {
             return action.get();
         } finally {
-            TenantContext.set(callerTenantId, callerTenantCode, callerSchema,
+            TenantContext.set(callerTenantId, callerTenantCode, callerSchema, callerHospitalName,
                     callerUserId, callerRole, callerAuth);
         }
     }

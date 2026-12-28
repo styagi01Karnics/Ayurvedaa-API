@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -102,6 +103,9 @@ public class PaymentLinkService {
             saved = paymentLinkRepository.save(link);
         }
 
+        InvoiceClientResponse invoiceClientResponse = loadInvoice(request.getInvoiceId());
+
+
         if (Boolean.TRUE.equals(request.getUpiQr())
                 && (saved.getUpiQrPayload() == null || saved.getUpiQrPayload().isBlank())) {
             attachUpiQr(saved, request);
@@ -110,7 +114,7 @@ public class PaymentLinkService {
 
         boolean emailed = false;
         if (Boolean.TRUE.equals(request.getSendEmail())) {
-            emailed = emailLink(saved, request.getPayPageBaseUrl(), saved.getEmail());
+            emailed = emailLink(saved, request.getPayPageBaseUrl(), saved.getEmail(), invoiceClientResponse.getItems());
             if (saved.getSharedAt() == null) {
                 saved.setSharedAt(LocalDateTime.now());
                 saved = paymentLinkRepository.save(saved);
@@ -207,7 +211,8 @@ public class PaymentLinkService {
                 .orElseThrow(() -> new ResourceNotFoundException(PaymentMessages.PAYMENT_LINK_NOT_FOUND));
         assertUsable(link);
         String to = overrideEmail != null && !overrideEmail.isBlank() ? overrideEmail.trim() : link.getEmail();
-        emailLink(link, null, to);
+        InvoiceClientResponse invoiceClientResponse = loadInvoice(link.getInvoiceId());
+        emailLink(link, null, to, invoiceClientResponse.getItems());
         if (link.getSharedAt() == null) {
             link.setSharedAt(LocalDateTime.now());
         }
@@ -286,29 +291,79 @@ public class PaymentLinkService {
         log.debug("Marked {} payment link(s) EXPIRED", overdue.size());
     }
 
-    private boolean emailLink(PaymentLink link, String payPageBaseUrl, String to) {
+    private boolean emailLink(PaymentLink link, String payPageBaseUrl, String to, List<InvoiceClientResponse.InvoiceItemResponse> items) {
+        log.info("Sending Email.");
         PaymentLinkResponse view = toResponse(link, payPageBaseUrl, false);
         String invoiceLabel = link.getInvoiceNumber() != null
                 ? link.getInvoiceNumber()
                 : String.valueOf(link.getInvoiceId());
         String expiry = link.getExpiresAt() != null ? link.getExpiresAt().format(EXPIRY_FORMAT) : "";
+        String customerName = link.getFirstName() != null ? link.getFirstName().trim() : "";
+        log.info("Hospital name is : {}", TenantContext.getHospitalName());
+        String hospitalName = TenantContext.getHospitalName();
+        String breakdown = "";
+        if(items != null){
+            breakdown = items.stream()
+                            .map(item -> "Service Fees".equals(item.getItemName())
+                                    ? item.getItemName() + " : " + item.getAmount()
+                                    : item.getItemName() + " (" + item.getQuantity() + ") : " + item.getAmount())
+                            .collect(Collectors.joining("\n"));
+        }
+
+
         String body = """
-                Hello %s,
+            Dear %s,
 
-                Please pay the remaining amount of INR %s for invoice %s.
+            Greetings from %s.
 
-                Pay here:
-                %s
+            This is a reminder regarding the outstanding payment of INR %s
+            against your invoice %s.
 
-                This link is valid for 15 minutes and expires on %s.
+            PAYMENT DETAILS
+            ----------------------------------------
+            Hospital        : %s
+            Invoice Number  : %s
+            Outstanding     : INR %s
+            Valid Until     : %s
+            ----------------------------------------
 
-                If you already paid at the clinic, you can ignore this email.
-                """.formatted(
-                link.getFirstName(),
+            PAYMENT BREAKDOWN (excluding GST)
+            %s
+
+            You can complete your payment securely using the link below:
+
+            %s
+
+            Please note that this payment link is valid for 5 minutes
+            and will expire on %s.
+
+            If you have already completed the payment at the hospital,
+            please disregard this email.
+
+            For any payment-related queries or assistance,
+            please contact the hospital's billing department.
+
+            Thank you for choosing %s.
+
+            Regards,
+            Billing Department
+            %s
+            """.formatted(
+                customerName,
+                hospitalName,
                 link.getAmount().toPlainString(),
                 invoiceLabel,
+                hospitalName,
+                invoiceLabel,
+                link.getAmount().toPlainString(),
+                expiry,
+                breakdown.isBlank() ? "No itemised breakdown available." : breakdown,
                 view.getPayUrl(),
-                expiry);
+                expiry,
+                hospitalName,
+                hospitalName
+        );
+
         emailNotificationPublisher.sendEmail(
                 to,
                 "Payment link for invoice " + invoiceLabel,

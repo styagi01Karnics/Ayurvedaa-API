@@ -116,6 +116,7 @@ public class TenantSchemaFilter extends OncePerRequestFilter {
                     claims.getTenantId(),
                     tenantCode,
                     schemaName,
+                    claims.getHospitalName(),
                     claims.getUserId(),
                     claims.getRole(),
                     authorization);
