@@ -630,7 +630,7 @@ public class AuthServiceImpl implements AuthService {
     private String buildResetLink(String rawToken) {
         String base = resetPasswordProperties.getResetLinkBaseUrl();
         if (!StringUtils.hasText(base)) {
-            base = "http://localhost:3000/reset-password";
+            base = "http://45.195.229.15:7000/reset-password";
         }
         String separator = base.contains("?") ? "&" : "?";
         return base + separator + "token=" + rawToken;
