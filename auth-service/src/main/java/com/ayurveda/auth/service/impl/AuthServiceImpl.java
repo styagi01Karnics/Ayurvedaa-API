@@ -209,7 +209,8 @@ public class AuthServiceImpl implements AuthService {
         emailNotificationPublisher.sendEmail(
                 user.getEmail(),
                 "Ayurvedaa password reset",
-                emailBody);
+                emailBody,
+                "PLATFORM");
 
         log.info("Password reset email requested for user {}", user.getEmail());
 
