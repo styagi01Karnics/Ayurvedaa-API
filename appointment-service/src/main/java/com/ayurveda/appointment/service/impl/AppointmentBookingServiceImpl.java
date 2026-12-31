@@ -182,14 +182,24 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
         emailAppointmentBooked(patient, doctor, savedAppointment);
 
-        CreateNotificationRequest notificationRequest = CreateNotificationRequest.builder()
+        CreateNotificationRequest notificationRequestForAdmin = CreateNotificationRequest.builder()
                 .type(NotificationType.APPOINTMENT)
                 .priority(NotificationPriority.MEDIUM)
-                .recipientRole("HOSPITAL_ADMIN")
+                .recipientRole("ADMIN")
                 .title("Appointment Created")
                 .message("Appointment was created for the doctor with id : "+ request.getAssignedDoctorId().toString() +" for date and time " +request.getRegistrationDate().toString() + " " + request.getSlotTime().toString() + ".")
                 .build();
-        notificationServiceClient.createNotification(notificationRequest);
+
+        CreateNotificationRequest notificationRequestForDoctor = CreateNotificationRequest.builder()
+                .recipientUserId(request.getAssignedDoctorId())
+                .type(NotificationType.APPOINTMENT)
+                .priority(NotificationPriority.MEDIUM)
+                .recipientRole("DOCTOR")
+                .title("Appointment Created")
+                .message("Appointment created on date and time : " + request.getRegistrationDate() + " - " + request.getSlotTime())
+                .build();
+        notificationServiceClient.createNotification(notificationRequestForAdmin);
+        notificationServiceClient.createNotification(notificationRequestForDoctor);
 
         return ApiResponse.success(AppMessages.PATIENT_CREATED_AND_APPOINTMENT_BOOKED, response);
     }
