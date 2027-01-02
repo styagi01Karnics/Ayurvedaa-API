@@ -8,6 +8,7 @@ import com.ayurveda.patient.dto.request.UpdatePatientEmailRequest;
 import com.ayurveda.patient.dto.response.DashboardNewPatientsMonthlyResponse;
 import com.ayurveda.patient.dto.response.PatientCountResponse;
 import com.ayurveda.patient.dto.response.PatientResponse;
+import com.ayurveda.patient.enums.PatientStatus;
 
 import java.util.UUID;
 
@@ -20,7 +21,7 @@ public interface PatientService {
     ApiResponse<PatientResponse> getPatientById(UUID patientId);
 
     /** Lists patients for the current tenant (paginated). */
-    ApiResponse<PagedResponse<PatientResponse>> getAllPatients(int page, int size);
+    ApiResponse<PagedResponse<PatientResponse>> getAllPatients(int page, int size, PatientStatus status);
 
     /**
      * Returns total, active, and inactive patient counts for the current tenant.

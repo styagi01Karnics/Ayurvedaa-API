@@ -20,7 +20,13 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
 
     List<Patient> findAllByDeletedFalse();
 
-    Page<Patient> findAllByDeletedFalse(Pageable pageable);
+    @Query("""
+            SELECT p
+            FROM Patient p
+            WHERE p.deleted IS FALSE
+            AND (:status IS NULL OR :status = p.status)
+            """)
+    Page<Patient> findAllByDeletedFalseAndStatus(@Param("status") PatientStatus status, Pageable pageable);
 
     boolean existsByPatientCodeAndDeletedFalse(String patientCode);
 

@@ -233,11 +233,11 @@ public class PatientServiceImpl implements PatientService {
 
     @Override
     @Transactional(readOnly = true)
-    public ApiResponse<PagedResponse<PatientResponse>> getAllPatients(int page, int size) {
+    public ApiResponse<PagedResponse<PatientResponse>> getAllPatients(int page, int size, PatientStatus status) {
 
         log.info("Fetching patients page={}, size={}", page, size);
 
-        Page<Patient> result = patientRepository.findAllByDeletedFalse(
+        Page<Patient> result = patientRepository.findAllByDeletedFalseAndStatus(status,
                 PageRequests.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
 
         PagedResponse<PatientResponse> paged = PagedResponse.of(

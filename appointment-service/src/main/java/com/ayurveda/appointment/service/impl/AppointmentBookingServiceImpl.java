@@ -241,13 +241,16 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
         log.info("Fetching {} patient list. status={}, visitTypeId={}, doshaId={}, doctorId={}, search={}, page={}, size={}",
                 statusTab, bookingStatus, consultationTypeId, doshaId, doctorId, search, page, size);
+        String status = getStatusValue(statusTab);
+        List<PatientSummaryResponse> patients = getPatientByStatus(page, size, status);
+        Set<UUID> patientIds = patients.stream()
+                .map(PatientSummaryResponse::getId)
+                .collect(Collectors.toSet());
 
-        Set<BookingStatus> statuses = resolvePatientListStatuses(statusTab, bookingStatus);
 
         List<AppointmentBooking> bookings = appointmentBookingRepository.findPatientList(
-                statuses, doctorId, consultationTypeId, doshaId);
+                patientIds, doctorId, consultationTypeId, doshaId);
 
-        bookings = filterByFollowUpForPatientListTab(statusTab, bookings);
 
         if (bookings.isEmpty()) {
             return ApiResponse.success(
@@ -258,13 +261,12 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
                 loadConsultationTypes(bookings);
         Map<UUID, AppointmentAyurvedicAssessment> assessmentByPatient = loadAssessments(bookings);
         Map<UUID, String> doshaNameById = loadDoshaNames(assessmentByPatient.values());
-        Map<UUID, PatientSummaryResponse> patientsById = new HashMap<>();
+        Map<UUID, PatientSummaryResponse> patientsById = mapPatientsToId(patients);
         Map<UUID, DoctorSummaryResponse> doctorsById = new HashMap<>();
 
         List<PatientAppointmentListItemResponse> items = new ArrayList<>();
         for (AppointmentBooking booking : bookings) {
-            PatientSummaryResponse patient = patientsById.computeIfAbsent(
-                    booking.getPatientId(), this::fetchPatientQuietly);
+            PatientSummaryResponse patient = patientsById.get(booking.getPatientId());
             DoctorSummaryResponse doctor = doctorsById.computeIfAbsent(
                     booking.getAssignedDoctorId(), this::fetchDoctorQuietly);
 
@@ -299,6 +301,36 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         List<PatientAppointmentListItemResponse> pageItems = PageRequests.slice(items, page, size);
         return ApiResponse.success(
                 AppMessages.PATIENT_LIST_FETCHED, PagedResponse.of(pageItems, page, size, total));
+    }
+
+    private Map<UUID, PatientSummaryResponse> mapPatientsToId(List<PatientSummaryResponse> patients) {
+        Map<UUID, PatientSummaryResponse> responseMap = new HashMap<>();
+        for(PatientSummaryResponse p: patients){
+            responseMap.put(p.getId(), p);
+        }
+        return responseMap;
+    }
+
+    private List<PatientSummaryResponse> getPatientByStatus(int page, int size, String status) {
+        try {
+            ApiResponse<PagedResponse<PatientSummaryResponse>> response = patientServiceClient.getAllPatients(page, size, status);
+            if (response == null || response.getData() == null || response.getData().getContent() == null) {
+                throw new ResourceNotFoundException(AppConstants.FAILED_TO_FETCH_PATIENTS);
+            }
+            return response.getData().getContent();
+        } catch (ResourceNotFoundException ex) {
+            throw ex;
+        } catch (feign.FeignException.NotFound ex) {
+            throw new ResourceNotFoundException(AppConstants.FAILED_TO_FETCH_PATIENTS);
+        }
+    }
+
+    private String getStatusValue(PatientListTab statusTab) {
+        return switch (statusTab) {
+            case PatientListTab.ACTIVE -> "ACTIVE";
+            case PatientListTab.INACTIVE -> "INACTIVE";
+            case PatientListTab.ALL -> null;
+        };
     }
 
     private Set<BookingStatus> resolvePatientListStatuses(

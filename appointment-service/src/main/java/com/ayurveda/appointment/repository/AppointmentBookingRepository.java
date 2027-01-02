@@ -180,7 +180,7 @@ public interface AppointmentBookingRepository
     @Query("""
             SELECT a FROM AppointmentBooking a
             WHERE a.deleted = false
-              AND a.bookingStatus IN :statuses
+              AND a.patientId IN :patientIds
               AND (:doctorId IS NULL OR a.assignedDoctorId = :doctorId)
               AND (
                     :consultationTypeId IS NULL
@@ -200,7 +200,7 @@ public interface AppointmentBookingRepository
             ORDER BY a.createdAt DESC
             """)
     List<AppointmentBooking> findPatientList(
-            @Param("statuses") Collection<BookingStatus> statuses,
+            @Param("patientIds") Collection<UUID> patientIds,
             @Param("doctorId") UUID doctorId,
             @Param("consultationTypeId") UUID consultationTypeId,
             @Param("doshaId") UUID doshaId);

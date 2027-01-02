@@ -29,6 +29,7 @@ public final class AppConstants {
 
     public static final String PATIENT_NOT_FOUND = "Patient not found.";
     public static final String PATIENT_NOT_FOUND_WITH_ID = "Patient not found with id: ";
+    public static final String FAILED_TO_FETCH_PATIENTS =  "Failed to fetch patients.";
     public static final String PATIENT_EMAIL_ALREADY_EXISTS =
             "Patient with this email already exists.";
     public static final String PATIENT_MOBILE_ALREADY_EXISTS =

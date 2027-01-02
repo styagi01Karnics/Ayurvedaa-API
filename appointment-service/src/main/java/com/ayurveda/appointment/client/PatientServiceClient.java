@@ -2,7 +2,9 @@ package com.ayurveda.appointment.client;
 
 import java.util.UUID;
 
+import com.ayurveda.common.dto.PagedResponse;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,5 +28,8 @@ public interface PatientServiceClient {
     @GetMapping("/api/v1/dashboard/new-patients-by-month")
     ApiResponse<MonthlyNewPatientsClientResponse> getNewPatientsByMonth(
             @RequestParam(value = "year", required = false) Integer year);
+
+    @GetMapping("/api/v1/patients/get-all-patients")
+    ApiResponse<PagedResponse<PatientSummaryResponse>> getAllPatients(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, @RequestParam String status);
 
 }

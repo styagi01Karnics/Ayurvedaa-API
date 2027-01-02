@@ -6,6 +6,7 @@ import com.ayurveda.patient.dto.request.CreatePatientRequest;
 import com.ayurveda.patient.dto.request.UpdatePatientEmailRequest;
 import com.ayurveda.patient.dto.response.PatientCountResponse;
 import com.ayurveda.patient.dto.response.PatientResponse;
+import com.ayurveda.patient.enums.PatientStatus;
 import com.ayurveda.patient.service.PatientService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -62,7 +63,7 @@ public class PatientController {
             summary = "Get All Patients (paginated)",
             description = "Query params: page (default 0), size (default 20, max 100).")
     @GetMapping("/get-all-patients")
-    public ResponseEntity<?> getAllPatients(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    public ResponseEntity<?> getAllPatients(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, @RequestParam PatientStatus status) {
 
         if (page < 0) {
             return ResponseEntity.badRequest().body("Page index must not be less than zero.");
@@ -78,7 +79,7 @@ public class PatientController {
 
         log.info("Received request to fetch patients page={}, size={}", page, size);
 
-        return ResponseEntity.ok(patientService.getAllPatients(page, size));
+        return ResponseEntity.ok(patientService.getAllPatients(page, size, status));
     }
 
     @Operation(summary = "Get Patient Counts")
